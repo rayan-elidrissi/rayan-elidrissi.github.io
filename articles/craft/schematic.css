@@ -1,0 +1,21 @@
+.study #schematic{background:#f7f7f7;margin:34px auto;padding:24px;max-width:none;text-align:left;font:300 17px/1.4 Plate,Arial,sans-serif}
+#schematic .map-title{font-size:26px;letter-spacing:-.02em;line-height:1.15}
+#schematic .map-grid{display:grid;grid-template-columns:44% 1fr;gap:22px;align-items:center;margin:20px 0}
+#schematic .drawing{position:relative;width:100%;max-width:400px;margin:auto}
+#schematic svg{width:100%;display:block;font:12px monospace}
+#schematic button{color:#111;text-decoration:none;padding:0;cursor:pointer;font:inherit;border:0}
+#schematic button:focus-visible{outline:2px solid #222;outline-offset:3px}
+#schematic .spot{display:grid;place-items:center;position:absolute;transform:translate(-50%,-50%);width:40px;height:40px;isolation:isolate;color:white;font:14px monospace}
+#schematic .spot:before{content:'';position:absolute;z-index:-1;background:var(--tone);border:2px solid white;width:24px;height:24px;border-radius:50%}
+#schematic .spot.on:before{outline:1px solid var(--tone);box-shadow:0 0 0 7px color-mix(in srgb,var(--tone) 18%,transparent);width:29px;height:29px}
+#schematic .part{display:flex;align-items:center;gap:10px;width:100%;text-align:left;padding:10px 8px;border-bottom:1px solid #ddd}
+#schematic .part small{margin-left:auto;color:#555;font-size:14px;text-align:right}
+#schematic .part span{background:var(--tone);color:white;display:grid;place-items:center;font:13px monospace;width:22px;height:22px;flex-shrink:0}
+#schematic .part.on{background:#fff;color:var(--tone)}
+#schematic .explain{margin-top:14px;border-left:3px solid var(--tone);padding:10px 14px;background:white;font-size:16px;min-height:110px}
+#schematic .readback{display:flex;align-items:center;justify-content:space-between;gap:12px;border-top:1px solid #ddd;padding-top:14px;font-size:15px}
+#schematic .readback a{white-space:nowrap;background:#ffdf0b;text-decoration:none;padding:5px 10px;color:#111}
+#schematic figcaption{text-align:left;font:300 14px/1.4 Plate,Arial,sans-serif;color:#555}
+@media(min-width:1040px){.study #schematic{margin-inline:-80px}}
+@media(max-width:720px){.study #schematic{padding:14px}#schematic .map-grid{grid-template-columns:1fr;gap:10px}#schematic .drawing{max-width:300px}#schematic .map-title{font-size:23px}#schematic .part{font-size:16px}#schematic .explain{min-height:128px}}
+@media(max-width:400px){#schematic .spot{width:34px;height:34px}}

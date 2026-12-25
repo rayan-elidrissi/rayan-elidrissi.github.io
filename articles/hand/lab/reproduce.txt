@@ -1,0 +1,10 @@
+# Reproduction
+
+
+    pip install numpy scipy matplotlib pandas scikit-learn torch opencv-python
+
+| Article | Command | Input |
+| --- | --- | --- |
+| hand | `python hand.py` to train, `python hand.py` again to benchmark, alone on the machine | rendered images, measured latency |
+
+Run from the lab directory. Results depend on hardware.

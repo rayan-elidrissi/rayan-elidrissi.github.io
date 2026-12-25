@@ -1,0 +1,180 @@
+{
+ "python": "3.12.10",
+ "platform": "Windows-11-10.0.26300-SP0",
+ "cpu": "AMD64 Family 25 Model 117 Stepping 2, AuthenticAMD",
+ "threads": 4,
+ "int8_engine": "onednn",
+ "variants": {
+  "FP32": {
+   "p50": 2.397699994617142,
+   "p95": 2.970625004672911,
+   "p99": 3.9109959985944434,
+   "error": 0.04458211048393662,
+   "fingertip_error": 0.08683359134214777,
+   "palm_error": 0.016606075300197365
+  },
+  "FP32 fused": {
+   "p50": 2.188700018450618,
+   "p95": 2.6556450175121418,
+   "p99": 3.426896985911298,
+   "error": 0.0445821112446149,
+   "fingertip_error": 0.08683359213187579,
+   "palm_error": 0.016606075600144304
+  },
+  "FP32 fused, channels last": {
+   "p50": 2.069700014544651,
+   "p95": 2.4873650196241215,
+   "p99": 2.9258829850004986,
+   "error": 0.044582110382224954,
+   "fingertip_error": 0.086833589749473,
+   "palm_error": 0.016606075464547235
+  },
+  "INT8 fused": {
+   "p50": 1.139800006058067,
+   "p95": 1.5305399821954777,
+   "p99": 2.2304870141670103,
+   "error": 0.04519803609608164,
+   "fingertip_error": 0.08704493881261137,
+   "palm_error": 0.017648405408047026
+  }
+ },
+ "error_at_capture_cm": 0.4211302195702694,
+ "pipeline": [
+  {
+   "service_ms": 2,
+   "mode": "queue every frame",
+   "age_ms_p50": 8.33333333334707,
+   "age_ms_p95": 8.333333333359505,
+   "error_cm": 0.441194619365461,
+   "fingertip_cm": 0.8510936454549216,
+   "processed": 1.0
+  },
+  {
+   "service_ms": 2,
+   "mode": "newest frame only",
+   "age_ms_p50": 8.33333333334707,
+   "age_ms_p95": 8.333333333359505,
+   "error_cm": 0.441194619365461,
+   "fingertip_cm": 0.8510936454549216,
+   "processed": 1.0
+  },
+  {
+   "service_ms": 2,
+   "mode": "newest + prediction",
+   "age_ms_p50": 8.33333333334707,
+   "age_ms_p95": 8.333333333359505,
+   "error_cm": 0.45616252833696225,
+   "fingertip_cm": 0.8734194227086822,
+   "processed": 1.0
+  },
+  {
+   "service_ms": 5,
+   "mode": "queue every frame",
+   "age_ms_p50": 8.333333333347959,
+   "age_ms_p95": 8.333333333361281,
+   "error_cm": 0.4426014296272622,
+   "fingertip_cm": 0.8529194151234756,
+   "processed": 1.0
+  },
+  {
+   "service_ms": 5,
+   "mode": "newest frame only",
+   "age_ms_p50": 8.333333333347959,
+   "age_ms_p95": 8.333333333361281,
+   "error_cm": 0.4423843470744109,
+   "fingertip_cm": 0.8524844483443761,
+   "processed": 0.9966666666666667
+  },
+  {
+   "service_ms": 5,
+   "mode": "newest + prediction",
+   "age_ms_p50": 8.333333333347959,
+   "age_ms_p95": 8.333333333361281,
+   "error_cm": 0.4570443196635792,
+   "fingertip_cm": 0.8741602272612373,
+   "processed": 0.9966666666666667
+  },
+  {
+   "service_ms": 9,
+   "mode": "queue every frame",
+   "age_ms_p50": 416.66666666668027,
+   "age_ms_p95": 683.7500000000265,
+   "error_cm": 3.4634346543603183,
+   "fingertip_cm": 4.182311079351144,
+   "processed": 1.0
+  },
+  {
+   "service_ms": 9,
+   "mode": "newest frame only",
+   "age_ms_p50": 16.666666666682595,
+   "age_ms_p95": 25.000000000019007,
+   "error_cm": 0.5097433667185879,
+   "fingertip_cm": 0.9389497170823634,
+   "processed": 0.9241666666666667
+  },
+  {
+   "service_ms": 9,
+   "mode": "newest + prediction",
+   "age_ms_p50": 16.666666666682595,
+   "age_ms_p95": 25.000000000019007,
+   "error_cm": 0.5133496139131494,
+   "fingertip_cm": 0.9589830926257412,
+   "processed": 0.9241666666666667
+  },
+  {
+   "service_ms": 12,
+   "mode": "queue every frame",
+   "age_ms_p50": 1558.3333333333476,
+   "age_ms_p95": 2808.7500000000264,
+   "error_cm": 3.503858159623128,
+   "fingertip_cm": 4.374002715989755,
+   "processed": 1.0
+  },
+  {
+   "service_ms": 12,
+   "mode": "newest frame only",
+   "age_ms_p50": 25.000000000004796,
+   "age_ms_p95": 25.416666666693633,
+   "error_cm": 0.5506676712569802,
+   "fingertip_cm": 0.9918329439783908,
+   "processed": 0.6958333333333333
+  },
+  {
+   "service_ms": 12,
+   "mode": "newest + prediction",
+   "age_ms_p50": 25.000000000004796,
+   "age_ms_p95": 25.416666666693633,
+   "error_cm": 0.5270995635152809,
+   "fingertip_cm": 0.9749774816794959,
+   "processed": 0.6958333333333333
+  },
+  {
+   "service_ms": 20,
+   "mode": "queue every frame",
+   "age_ms_p50": 2945.833333333348,
+   "age_ms_p95": 5300.833333333359,
+   "error_cm": 3.525930812899359,
+   "fingertip_cm": 4.370917612283692,
+   "processed": 1.0
+  },
+  {
+   "service_ms": 20,
+   "mode": "newest frame only",
+   "age_ms_p50": 33.33333333335098,
+   "age_ms_p95": 41.666666666694496,
+   "error_cm": 0.6856448201236539,
+   "fingertip_cm": 1.1647307908206197,
+   "processed": 0.41833333333333333
+  },
+  {
+   "service_ms": 20,
+   "mode": "newest + prediction",
+   "age_ms_p50": 33.33333333335098,
+   "age_ms_p95": 41.666666666694496,
+   "error_cm": 0.5686820567828561,
+   "fingertip_cm": 1.0386756616543453,
+   "processed": 0.41833333333333333
+  }
+ ],
+ "seconds": 19.37538504600525
+}

@@ -1,0 +1,10 @@
+# Reproduction
+
+
+    pip install numpy scipy matplotlib pandas scikit-learn torch opencv-python
+
+| Article | Command | Input |
+| --- | --- | --- |
+| vibe | `python vibe.py cross`, `python vibe.py bounce`, `python vibe.py appearance`, then `python vibe.py` | simulated |
+
+Run from the lab directory. Results depend on hardware.

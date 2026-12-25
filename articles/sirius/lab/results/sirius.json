@@ -1,0 +1,189 @@
+{
+ "python": "3.12.10",
+ "platform": "Windows-11-10.0.26300-SP0",
+ "interleavings": {
+  "shipped": {
+   "same file": {
+    "total": 20,
+    "clean": 0,
+    "rejected": 12,
+    "dropped_files": 20,
+    "silent_overwrite": 6
+   },
+   "different files": {
+    "total": 20,
+    "clean": 0,
+    "rejected": 12,
+    "dropped_files": 20,
+    "silent_overwrite": 6
+   }
+  },
+  "inherit": {
+   "same file": {
+    "total": 20,
+    "clean": 2,
+    "rejected": 12,
+    "dropped_files": 0,
+    "silent_overwrite": 6
+   },
+   "different files": {
+    "total": 20,
+    "clean": 8,
+    "rejected": 12,
+    "dropped_files": 0,
+    "silent_overwrite": 0
+   }
+  },
+  "pinned": {
+   "same file": {
+    "total": 20,
+    "clean": 2,
+    "rejected": 18,
+    "dropped_files": 0,
+    "silent_overwrite": 0
+   },
+   "different files": {
+    "total": 20,
+    "clean": 2,
+    "rejected": 18,
+    "dropped_files": 0,
+    "silent_overwrite": 0
+   }
+  }
+ },
+ "race": {
+  "inherit": [
+   {
+    "review_s": 30,
+    "commits": 23602,
+    "silent": 0.007923057368019659,
+    "rejected": 0.00737225658842471,
+    "conflict": 0.0
+   },
+   {
+    "review_s": 120,
+    "commits": 22502,
+    "silent": 0.031197226913163276,
+    "rejected": 0.0075104435161319,
+    "conflict": 0.0
+   },
+   {
+    "review_s": 300,
+    "commits": 20620,
+    "silent": 0.07075654704170709,
+    "rejected": 0.00606207565470417,
+    "conflict": 0.0
+   },
+   {
+    "review_s": 900,
+    "commits": 16038,
+    "silent": 0.14309764309764308,
+    "rejected": 0.0038658186806334953,
+    "conflict": 0.0
+   },
+   {
+    "review_s": 1800,
+    "commits": 12203,
+    "silent": 0.19593542571498812,
+    "rejected": 0.003441776612308449,
+    "conflict": 0.0
+   },
+   {
+    "review_s": 3600,
+    "commits": 8325,
+    "silent": 0.23243243243243245,
+    "rejected": 0.0008408408408408409,
+    "conflict": 0.0
+   }
+  ],
+  "pinned": [
+   {
+    "review_s": 30,
+    "commits": 23602,
+    "silent": 0.0,
+    "rejected": 0.07156173205660538,
+    "conflict": 0.0
+   },
+   {
+    "review_s": 120,
+    "commits": 22502,
+    "silent": 0.0,
+    "rejected": 0.20233756999377833,
+    "conflict": 0.0
+   },
+   {
+    "review_s": 300,
+    "commits": 20620,
+    "silent": 0.0,
+    "rejected": 0.3367604267701261,
+    "conflict": 0.0
+   },
+   {
+    "review_s": 900,
+    "commits": 16038,
+    "silent": 0.0,
+    "rejected": 0.4908342686120464,
+    "conflict": 0.0
+   },
+   {
+    "review_s": 1800,
+    "commits": 12203,
+    "silent": 0.0,
+    "rejected": 0.5627304761124313,
+    "conflict": 0.0
+   },
+   {
+    "review_s": 3600,
+    "commits": 8325,
+    "silent": 0.0,
+    "rejected": 0.6066066066066066,
+    "conflict": 0.0
+   }
+  ],
+  "merge": [
+   {
+    "review_s": 30,
+    "commits": 23602,
+    "silent": 0.0,
+    "rejected": 0.015210575374968224,
+    "conflict": 0.007880688077281586
+   },
+   {
+    "review_s": 120,
+    "commits": 22502,
+    "silent": 0.0,
+    "rejected": 0.037863301039907565,
+    "conflict": 0.030930583948093504
+   },
+   {
+    "review_s": 300,
+    "commits": 20620,
+    "silent": 0.0,
+    "rejected": 0.07337536372453929,
+    "conflict": 0.06847720659553831
+   },
+   {
+    "review_s": 900,
+    "commits": 16038,
+    "silent": 0.0,
+    "rejected": 0.13368250405287443,
+    "conflict": 0.13087666791370495
+   },
+   {
+    "review_s": 1800,
+    "commits": 12203,
+    "silent": 0.0,
+    "rejected": 0.17790707203146766,
+    "conflict": 0.1756125542899287
+   },
+   {
+    "review_s": 3600,
+    "commits": 8325,
+    "silent": 0.0,
+    "rejected": 0.20684684684684684,
+    "conflict": 0.20624624624624624
+   }
+  ]
+ },
+ "race_setup": "5 clients, 8 h, one edit per 30 min each, 20 files with skewed popularity, 3 s signing window, 300 seeds"
+}

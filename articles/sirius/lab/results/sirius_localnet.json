@@ -1,0 +1,426 @@
+{
+ "what": "SIRIUS on a private network of one validator (sui 1.86.1, 25 December 2026) running the unchanged sirius.move. Transactions are signed and executed for real. Walrus, Seal, SQLite and the wallet window are simulated.",
+ "interface": "The public testnet and this Sui version no longer answer JSON-RPC. The fixed code talks to the node over gRPC, directly. The hackathon code was run unchanged through lab/sui_jsonrpc_shim.cjs, which translates its JSON-RPC calls.",
+ "permission_checks": {
+  "columns": [
+   "isWriter",
+   "isReader"
+  ],
+  "hackathon code": {
+   "owner": [
+    false,
+    false
+   ],
+   "writer": [
+    false,
+    false
+   ],
+   "reader": [
+    false,
+    false
+   ],
+   "stranger": [
+    false,
+    false
+   ]
+  },
+  "fixed code": {
+   "owner": [
+    true,
+    true
+   ],
+   "writer": [
+    true,
+    false
+   ],
+   "reader": [
+    false,
+    true
+   ],
+   "stranger": [
+    false,
+    false
+   ]
+  },
+  "note": "is_reader in the contract does not include writers. The fixed clone accepts either."
+ },
+ "before": {
+  "commit": "dc9f227, with only the permission check repaired. Without that repair no collaborator can upload.",
+  "interleavings": {
+   "one server each, same file, wallet estimates gas": {
+    "orders": 20,
+    "silent_overwrite": 6,
+    "staged_edit_erased": 0,
+    "files_missing": 20,
+    "orders_with_refusal": 12,
+    "refused_naming_a_file": 0,
+    "refused_in_wallet": 12,
+    "refused_by_contract": 0,
+    "refused_by_contract_and_reported_as_409": 0,
+    "other_error": 0,
+    "both_accepted": 8
+   },
+   "one server each, different files, wallet estimates gas": {
+    "orders": 20,
+    "silent_overwrite": 0,
+    "staged_edit_erased": 0,
+    "files_missing": 20,
+    "orders_with_refusal": 12,
+    "refused_naming_a_file": 0,
+    "refused_in_wallet": 12,
+    "refused_by_contract": 0,
+    "refused_by_contract_and_reported_as_409": 0,
+    "other_error": 0,
+    "both_accepted": 8
+   },
+   "one server each, same file, fixed gas budget": {
+    "orders": 20,
+    "silent_overwrite": 6,
+    "staged_edit_erased": 0,
+    "files_missing": 20,
+    "orders_with_refusal": 12,
+    "refused_naming_a_file": 0,
+    "refused_in_wallet": 0,
+    "refused_by_contract": 12,
+    "refused_by_contract_and_reported_as_409": 0,
+    "other_error": 0,
+    "both_accepted": 8
+   },
+   "one server each, different files, fixed gas budget": {
+    "orders": 20,
+    "silent_overwrite": 0,
+    "staged_edit_erased": 0,
+    "files_missing": 20,
+    "orders_with_refusal": 12,
+    "refused_naming_a_file": 0,
+    "refused_in_wallet": 0,
+    "refused_by_contract": 12,
+    "refused_by_contract_and_reported_as_409": 0,
+    "other_error": 0,
+    "both_accepted": 8
+   },
+   "one shared server, same file, wallet estimates gas": {
+    "orders": 20,
+    "silent_overwrite": 0,
+    "staged_edit_erased": 18,
+    "files_missing": 20,
+    "orders_with_refusal": 18,
+    "refused_naming_a_file": 0,
+    "refused_in_wallet": 12,
+    "refused_by_contract": 0,
+    "refused_by_contract_and_reported_as_409": 0,
+    "other_error": 6,
+    "both_accepted": 2
+   },
+   "one shared server, different files, wallet estimates gas": {
+    "orders": 20,
+    "silent_overwrite": 0,
+    "staged_edit_erased": 18,
+    "files_missing": 20,
+    "orders_with_refusal": 18,
+    "refused_naming_a_file": 0,
+    "refused_in_wallet": 12,
+    "refused_by_contract": 0,
+    "refused_by_contract_and_reported_as_409": 0,
+    "other_error": 6,
+    "both_accepted": 2
+   },
+   "one shared server, same file, fixed gas budget": {
+    "orders": 20,
+    "silent_overwrite": 0,
+    "staged_edit_erased": 18,
+    "files_missing": 20,
+    "orders_with_refusal": 18,
+    "refused_naming_a_file": 0,
+    "refused_in_wallet": 0,
+    "refused_by_contract": 12,
+    "refused_by_contract_and_reported_as_409": 0,
+    "other_error": 6,
+    "both_accepted": 2
+   },
+   "one shared server, different files, fixed gas budget": {
+    "orders": 20,
+    "silent_overwrite": 0,
+    "staged_edit_erased": 18,
+    "files_missing": 20,
+    "orders_with_refusal": 18,
+    "refused_naming_a_file": 0,
+    "refused_in_wallet": 0,
+    "refused_by_contract": 12,
+    "refused_by_contract_and_reported_as_409": 0,
+    "other_error": 6,
+    "both_accepted": 2
+   }
+  },
+  "races": {
+   "two people": {
+    "rounds": 40,
+    "people": 2,
+    "exactly_one_accepted": 40,
+    "refused": 40,
+    "refused_as_409": 0,
+    "all_files_present_after_retry": 0,
+    "messages": [
+     "Failed to create Commit object on Sui"
+    ]
+   },
+   "five people": {
+    "rounds": 40,
+    "people": 5,
+    "exactly_one_accepted": 40,
+    "refused": 160,
+    "refused_as_409": 0,
+    "all_files_present_after_retry": 0,
+    "messages": [
+     "Failed to create Commit object on Sui"
+    ]
+   },
+   "two people, first commit": {
+    "rounds": 20,
+    "people": 2,
+    "exactly_one_accepted": 20,
+    "refused": 20,
+    "refused_as_409": 0,
+    "all_files_present_after_retry": 0,
+    "messages": [
+     "Failed to create Commit object on Sui"
+    ]
+   }
+  },
+  "error_texts": {
+   "one server each, same file, wallet estimates gas": [
+    "push: wallet: Dry run failed, could not automatically determine a budget: MoveAbort(MoveLocation { module: ModuleId { address: .., name: Identifier(\"repository\") }, function: 1, instruction: 90, function_name: Some(\"push_commit\") }, 2) in command 0 in command 0"
+   ],
+   "one server each, different files, wallet estimates gas": [
+    "push: wallet: Dry run failed, could not automatically determine a budget: MoveAbort(MoveLocation { module: ModuleId { address: .., name: Identifier(\"repository\") }, function: 1, instruction: 90, function_name: Some(\"push_commit\") }, 2) in command 0 in command 0"
+   ],
+   "one server each, same file, fixed gas budget": [
+    "push: contract: Failed to create Commit object on Sui | chain: MoveAbort(MoveLocation { module: ModuleId { address: .., name: Identifier(\"repository\") }, function: 1, instruction: 90, function_name: Some(\"push_commit\") }, 2) in command 0 in command 0"
+   ],
+   "one server each, different files, fixed gas budget": [
+    "push: contract: Failed to create Commit object on Sui | chain: MoveAbort(MoveLocation { module: ModuleId { address: .., name: Identifier(\"repository\") }, function: 1, instruction: 90, function_name: Some(\"push_commit\") }, 2) in command 0 in command 0"
+   ],
+   "one shared server, same file, wallet estimates gas": [
+    "prepare: server: No staged entries to commit",
+    "push: wallet: Dry run failed, could not automatically determine a budget: MoveAbort(MoveLocation { module: ModuleId { address: .., name: Identifier(\"repository\") }, function: 1, instruction: 90, function_name: Some(\"push_commit\") }, 2) in command 0 in command 0"
+   ],
+   "one shared server, different files, wallet estimates gas": [
+    "push: wallet: Dry run failed, could not automatically determine a budget: MoveAbort(MoveLocation { module: ModuleId { address: .., name: Identifier(\"repository\") }, function: 1, instruction: 90, function_name: Some(\"push_commit\") }, 2) in command 0 in command 0",
+    "prepare: server: No staged entries to commit"
+   ],
+   "one shared server, same file, fixed gas budget": [
+    "prepare: server: No staged entries to commit",
+    "push: contract: Failed to create Commit object on Sui | chain: MoveAbort(MoveLocation { module: ModuleId { address: .., name: Identifier(\"repository\") }, function: 1, instruction: 90, function_name: Some(\"push_commit\") }, 2) in command 0 in command 0"
+   ],
+   "one shared server, different files, fixed gas budget": [
+    "prepare: server: No staged entries to commit",
+    "push: contract: Failed to create Commit object on Sui | chain: MoveAbort(MoveLocation { module: ModuleId { address: .., name: Identifier(\"repository\") }, function: 1, instruction: 90, function_name: Some(\"push_commit\") }, 2) in command 0 in command 0"
+   ]
+  }
+ },
+ "after": {
+  "patch": "lab/sirius-fix.patch",
+  "interleavings": {
+   "one server each, same file, wallet estimates gas": {
+    "orders": 20,
+    "silent_overwrite": 0,
+    "staged_edit_erased": 0,
+    "files_missing": 0,
+    "orders_with_refusal": 18,
+    "refused_naming_a_file": 6,
+    "refused_in_wallet": 12,
+    "refused_by_contract": 0,
+    "refused_by_contract_and_reported_as_409": 0,
+    "other_error": 0,
+    "both_accepted": 2
+   },
+   "one server each, different files, wallet estimates gas": {
+    "orders": 20,
+    "silent_overwrite": 0,
+    "staged_edit_erased": 0,
+    "files_missing": 0,
+    "orders_with_refusal": 12,
+    "refused_naming_a_file": 0,
+    "refused_in_wallet": 12,
+    "refused_by_contract": 0,
+    "refused_by_contract_and_reported_as_409": 0,
+    "other_error": 0,
+    "both_accepted": 8
+   },
+   "one server each, same file, fixed gas budget": {
+    "orders": 20,
+    "silent_overwrite": 0,
+    "staged_edit_erased": 0,
+    "files_missing": 0,
+    "orders_with_refusal": 18,
+    "refused_naming_a_file": 6,
+    "refused_in_wallet": 0,
+    "refused_by_contract": 12,
+    "refused_by_contract_and_reported_as_409": 12,
+    "other_error": 0,
+    "both_accepted": 2
+   },
+   "one server each, different files, fixed gas budget": {
+    "orders": 20,
+    "silent_overwrite": 0,
+    "staged_edit_erased": 0,
+    "files_missing": 0,
+    "orders_with_refusal": 12,
+    "refused_naming_a_file": 0,
+    "refused_in_wallet": 0,
+    "refused_by_contract": 12,
+    "refused_by_contract_and_reported_as_409": 12,
+    "other_error": 0,
+    "both_accepted": 8
+   },
+   "one shared server, same file, wallet estimates gas": {
+    "orders": 20,
+    "silent_overwrite": 0,
+    "staged_edit_erased": 0,
+    "files_missing": 0,
+    "orders_with_refusal": 18,
+    "refused_naming_a_file": 6,
+    "refused_in_wallet": 12,
+    "refused_by_contract": 0,
+    "refused_by_contract_and_reported_as_409": 0,
+    "other_error": 0,
+    "both_accepted": 2
+   },
+   "one shared server, different files, wallet estimates gas": {
+    "orders": 20,
+    "silent_overwrite": 0,
+    "staged_edit_erased": 0,
+    "files_missing": 0,
+    "orders_with_refusal": 12,
+    "refused_naming_a_file": 0,
+    "refused_in_wallet": 12,
+    "refused_by_contract": 0,
+    "refused_by_contract_and_reported_as_409": 0,
+    "other_error": 0,
+    "both_accepted": 8
+   },
+   "one shared server, same file, fixed gas budget": {
+    "orders": 20,
+    "silent_overwrite": 0,
+    "staged_edit_erased": 0,
+    "files_missing": 0,
+    "orders_with_refusal": 18,
+    "refused_naming_a_file": 6,
+    "refused_in_wallet": 0,
+    "refused_by_contract": 12,
+    "refused_by_contract_and_reported_as_409": 12,
+    "other_error": 0,
+    "both_accepted": 2
+   },
+   "one shared server, different files, fixed gas budget": {
+    "orders": 20,
+    "silent_overwrite": 0,
+    "staged_edit_erased": 0,
+    "files_missing": 0,
+    "orders_with_refusal": 12,
+    "refused_naming_a_file": 0,
+    "refused_in_wallet": 0,
+    "refused_by_contract": 12,
+    "refused_by_contract_and_reported_as_409": 12,
+    "other_error": 0,
+    "both_accepted": 8
+   }
+  },
+  "races": {
+   "two people": {
+    "rounds": 40,
+    "people": 2,
+    "exactly_one_accepted": 40,
+    "refused": 40,
+    "refused_as_409": 40,
+    "all_files_present_after_retry": 40,
+    "messages": [
+     "Someone else published a commit while yours was being prepared. Commit again."
+    ]
+   },
+   "five people": {
+    "rounds": 40,
+    "people": 5,
+    "exactly_one_accepted": 40,
+    "refused": 160,
+    "refused_as_409": 160,
+    "all_files_present_after_retry": 40,
+    "messages": [
+     "Someone else published a commit while yours was being prepared. Commit again."
+    ]
+   },
+   "two people, first commit": {
+    "rounds": 20,
+    "people": 2,
+    "exactly_one_accepted": 20,
+    "refused": 20,
+    "refused_as_409": 20,
+    "all_files_present_after_retry": 20,
+    "messages": [
+     "Someone else published a commit while yours was being prepared. Commit again."
+    ]
+   }
+  },
+  "error_texts": {
+   "one server each, same file, wallet estimates gas": [
+    "push: wallet: Dry run failed: MoveAbort(MoveLocation { module: ModuleId { address: .., name: Identifier(\"repository\") }, function: 1, instruction: 90, function_name: Some(\"push_commit\") }, 2) in command 0",
+    "prepare: server: Changed by someone else since you staged: a. Review the current version, then upload your file again to replace it."
+   ],
+   "one server each, different files, wallet estimates gas": [
+    "push: wallet: Dry run failed: MoveAbort(MoveLocation { module: ModuleId { address: .., name: Identifier(\"repository\") }, function: 1, instruction: 90, function_name: Some(\"push_commit\") }, 2) in command 0"
+   ],
+   "one server each, same file, fixed gas budget": [
+    "prepare: server: Changed by someone else since you staged: a. Review the current version, then upload your file again to replace it.",
+    "push: contract: Someone else published a commit while yours was being prepared. Commit again. | chain: MoveAbort(MoveLocation { module: ModuleId { address: .., name: Identifier(\"repository\") }, function: 1, instruction: 90, function_name: Some(\"push_commit\") }, 2) in command 0"
+   ],
+   "one server each, different files, fixed gas budget": [
+    "push: contract: Someone else published a commit while yours was being prepared. Commit again. | chain: MoveAbort(MoveLocation { module: ModuleId { address: .., name: Identifier(\"repository\") }, function: 1, instruction: 90, function_name: Some(\"push_commit\") }, 2) in command 0"
+   ],
+   "one shared server, same file, wallet estimates gas": [
+    "prepare: server: Changed by someone else since you staged: a. Review the current version, then upload your file again to replace it.",
+    "push: wallet: Dry run failed: MoveAbort(MoveLocation { module: ModuleId { address: .., name: Identifier(\"repository\") }, function: 1, instruction: 90, function_name: Some(\"push_commit\") }, 2) in command 0"
+   ],
+   "one shared server, different files, wallet estimates gas": [
+    "push: wallet: Dry run failed: MoveAbort(MoveLocation { module: ModuleId { address: .., name: Identifier(\"repository\") }, function: 1, instruction: 90, function_name: Some(\"push_commit\") }, 2) in command 0"
+   ],
+   "one shared server, same file, fixed gas budget": [
+    "prepare: server: Changed by someone else since you staged: a. Review the current version, then upload your file again to replace it.",
+    "push: contract: Someone else published a commit while yours was being prepared. Commit again. | chain: MoveAbort(MoveLocation { module: ModuleId { address: .., name: Identifier(\"repository\") }, function: 1, instruction: 90, function_name: Some(\"push_commit\") }, 2) in command 0"
+   ],
+   "one shared server, different files, fixed gas budget": [
+    "push: contract: Someone else published a commit while yours was being prepared. Commit again. | chain: MoveAbort(MoveLocation { module: ModuleId { address: .., name: Identifier(\"repository\") }, function: 1, instruction: 90, function_name: Some(\"push_commit\") }, 2) in command 0"
+   ]
+  },
+  "clone_reads_back": true,
+  "gas_mist": {
+   "computation": 1000000,
+   "storage": 5844400,
+   "rebate": 3427257,
+   "net": 3417143
+  },
+  "delay_ms_this_machine": {
+   "median": 489,
+   "max": 715
+  },
+  "read_straight_after_commit": {
+   "commits": 30,
+   "stale": 0,
+   "failed": 0
+  },
+  "read_straight_after_commit_without_waiting": {
+   "commits": 30,
+   "stale": 15,
+   "failed": 15
+  }
+ },
+ "public_testnet": {
+  "date": "2026-12-25",
+  "json_rpc": "Method not found. JSON-RPC on public fullnodes has been deprecated.",
+  "fixed code, read-only": {
+   "contract found": true,
+   "create_repo simulated without coin checks": "succeeds",
+   "missing repository": "reported as not found"
+  },
+  "published": "nothing"
+ }
+}

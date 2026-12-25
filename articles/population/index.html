@@ -1,0 +1,40 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>What changed between two mosquito surveys? · Rayan El Idrissi</title><meta name="description" content="In week 30 of 2024, the City of Chicago’s mosquito survey recorded 987 mosquitoes. A week later it recorded 2,728. The count rose by a factor of 2.8. Once I account for the number of samples and the noise of trapping, my estimate for the ch"><link rel="stylesheet" href="style.css?v=nav4"><link rel="stylesheet" href="studies.css"><link rel="stylesheet" href="figures.css"><script defer src="figures.js?v=2"></script><script defer src="lab-data.js?v=2"></script><script defer src="lab-figures.js?v=2"></script><link rel="stylesheet" href="project-post.css?v=2"></head><body id="top"><nav aria-label="Index" class="www-index"><a href="../../#top" style="--icon:0%">Home</a><a href="../../#research" style="--icon:20%">Timeline</a><a href="../../#articles" style="--icon:40%" aria-current="true">Articles</a><a href="../../#elsewhere" style="--icon:80%">News</a></nav><article class="study project-post"><a class="back" href="../../#articles">← Articles</a>
+<main>
+<h1>What changed between two mosquito surveys?</h1>
+<div class="meta">Rayan El Idrissi · Mathematical modelling · Field observations · December 2026</div>
+<p class="kind">Research post · Public data</p>
+<div class="sources"><a href="lab/population.py">Code</a><a href="lab/results/population.json">Results</a><a href="https://data.cityofchicago.org/d/jqe8-8r6s">Chicago data</a></div>
+<p class="opening">In week 30 of 2024, the City of Chicago’s mosquito survey recorded 987 mosquitoes. A week later it recorded 2,728. The count rose by a factor of 2.8. Once I account for the number of samples and the noise of trapping, my estimate for the change in density is 1.6, with a 90% interval from 1.03 to 2.41. The mosquitoes probably increased. The data give only a one in five chance that they doubled.</p>
+<figure class="viz lab" data-lab="population"><a class="plate" href="assets/lab/population.svg"><img src="assets/lab/population.svg" alt="Estimated mosquito density per record by week with a 90 percent interval, and the bias caused by storing missing visits as zero."></a><figcaption><b>Fig. 01.</b> Left, observed mosquitoes per record and the density inferred by the model. Right, the false decline that appears in a constant population when missed visits are stored as zeros.</figcaption></figure>
+<h2>Results</h2>
+<table><thead><tr><th scope="col">Week 31 against week 30</th><th scope="col" class="n">Ratio</th></tr></thead><tbody><tr><td>Raw count</td><td class="n">2.76</td></tr><tr><td>Count per sample record</td><td class="n">2.33</td></tr><tr><td>Model estimate of density, median</td><td class="n">1.60</td></tr><tr><td>Model estimate, 90% interval</td><td class="n">1.03 to 2.41</td></tr><tr><td>Probability that density rose</td><td class="n">96%</td></tr><tr><td>Probability that it at least doubled</td><td class="n">20%</td></tr></tbody></table>
+<h2>Start with the denominator</h2>
+<p>Week 31 had 102 sample records and week 30 had 86. More sampling finds more mosquitoes. Dividing by the number of records brings the ratio from 2.76 to 2.33. Select a week in the figure to see both quantities.</p>
+<figure id="figure" class="viz" data-fig="02" data-key="population"></figure>
+<p>A record is a sample entry. One visit to a trap can produce several, so records measure effort only approximately.</p>
+<h2>Then ask how noisy a week is</h2>
+<p>I modelled the count in week t as a negative binomial around the effort eₜ times a hidden density. The logarithm of that density follows a random walk.</p>
+<p class="equation">yₜ ~ NegBin(eₜ exp(zₜ), k) &nbsp;&nbsp; zₜ = zₜ₋₁ + σ εₜ</p>
+<p>The parameter k controls how much weekly counts scatter around their mean, beyond what chance alone would give a Poisson count. The parameter σ controls how fast the density can move. Both are estimated from the 18 weeks of data. The posterior median of k is 21, with a 90% interval from 7 to 73. That corresponds to a weekly scatter of roughly 20% that has nothing to do with the population.</p>
+<p>This explains the drop from 2.33 to 1.60. Week 30 sits below its neighbours and week 31 sits above them. The model attributes part of each deviation to a noisy week. If you believed the noise was smaller, you would believe the jump was larger. The data cannot settle that on their own, and the wide interval says so.</p>
+<h2>Checking the model</h2>
+<p>I hid each interior week in turn and predicted it from the others. All 16 observations fell inside their 90% intervals. With good calibration I would expect about 14. The intervals are therefore on the wide side, which is the safer error. Four independent chains agreed, with the largest R-hat [1] at 1.003.</p>
+<h2>An empty trap and a missed visit</h2>
+<p>A much larger error can enter before any model runs. A trap that was checked and found empty is a zero. A trap that nobody checked is not. A spreadsheet can store both as 0.</p>
+<p>I simulated two surveys of a population that does not change and removed some visits from the second. When 30% of visits were missed and stored as zeros, the population appeared to fall by 29%. At 50% it appeared to halve. Dropping the missed visits from the average kept the error near 2%. No later analysis can recover from this mistake, because the evidence that a visit was missed is gone.</p>
+<h2>Where this comes from</h2>
+<p>I met this problem while modelling how climate and habitat affect populations observed only occasionally. Differential equations described the aggregate and agent-based simulations described the variation between sites. Both have to be connected to field counts through a model of how the counting was done. The Chicago data are a public stand-in that lets me show that step.</p>
+<h2>Limitations</h2>
+<ul>
+<li>The city’s records are summed over sites. The set of sites visited can change from week to week, and the model does not know that. Comparing only the sites sampled in both weeks would be the first improvement.</li>
+<li>The model uses no weather. Rain or heat could explain part of the rise, or change how many mosquitoes enter a trap without changing how many exist.</li>
+<li>Density here means mosquitoes per record. It is an index and gives no population size.</li></ul>
+<h2>What’s next</h2>
+<p>A version with one density per site and shared weekly noise would separate a citywide change from a few productive traps. It needs the site-level table, which the city publishes.</p>
+<h2>Acknowledgements</h2>
+<p>Data from the City of Chicago Data Portal.</p>
+<p class="small">The experiment code for this page was written with Claude, from Anthropic, and run on my laptop in December 2026. <a href="lab/population.py">Script</a> · <a href="lab/results/population.json">Raw results</a> · <a href="lab/reproduce.txt">How to rerun it</a></p>
+<h2>References</h2>
+<ol class="refs"><li>A. Vehtari et al. <a href="https://arxiv.org/abs/1903.08008">Rank-normalization, Folding, and Localization: An Improved R-hat</a>. Bayesian Analysis, 2021.</li><li>City of Chicago. <a href="https://data.cityofchicago.org/d/jqe8-8r6s">West Nile Virus Mosquito Test Results</a>.</li></ol>
+</main></article>
+<footer><a href="../../#articles">All articles</a></footer></body></html>

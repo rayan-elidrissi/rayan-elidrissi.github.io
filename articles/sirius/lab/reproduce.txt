@@ -1,0 +1,11 @@
+# Reproduction
+
+
+    pip install numpy scipy matplotlib pandas scikit-learn torch opencv-python
+
+| Article | Command | Input |
+| --- | --- | --- |
+| sirius, on the real code | in the [SIRIUS repository](https://github.com/rayan-elidrissi/sirius) at commit `dc9f227`: `git apply sirius-fix.patch`, then in `Backend/`: `npm install`, `npx prisma generate`, `npx jest ConcurrentCommits`. Counts in `results/sirius_code.json` | real client code, simulated network |
+| sirius, with the real contract | start `sui start --force-regenesis --with-faucet=127.0.0.1:9123` (tested with 1.86.1). Compile `sirius.move` with address `0x0` and `sui move build --dump-bytecode-as-base64`, publish it with `node sirius_publish.cjs modules.json`, then run `node sirius_permissions.cjs` and `node sirius_localnet.cjs`, once per part (usage at the top of each file). To replay the hackathon code, add `--fullnode-rpc-port 9001`, set `SUI_GRPC_URL=http://127.0.0.1:9001` and run `node sui_jsonrpc_shim.cjs` beside it. Results in `results/sirius_localnet.json` | real contract and signatures, private network, simulated storage |
+
+Run from the lab directory. Results depend on hardware.

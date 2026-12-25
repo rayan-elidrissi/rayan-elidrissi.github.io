@@ -1,0 +1,23 @@
+.study{max-width:740px;margin:42px auto 36px;font-size:19px;line-height:1.43}
+.study h1{font-size:clamp(34px,5vw,52px);letter-spacing:-.032em;line-height:1.04;margin:16px 0}
+.study .meta,.study figcaption,.study .label,.study .back{font:14px/1.45 'Courier New',monospace}
+.study .meta{margin-bottom:26px;color:#444}
+.study h2{font-size:29px;letter-spacing:-.02em;margin:40px 0 14px;padding-top:14px}
+.study figure{margin:30px auto;max-width:none}
+.study figure img{width:100%;height:auto;max-height:none;margin:0;display:block}
+.study figcaption{color:#444;margin-top:12px}
+.study figcaption b{color:#000066}
+.study .plate{border:2px groove #eee;padding:5px;display:block;background:white}
+.study .diagram{border:2px groove #eee;padding:clamp(12px,3vw,26px);background:#fafafa}
+.study .root{background:#000066;color:white;padding:9px 14px;width:fit-content;font:bold 16px 'Courier New',monospace}
+.study dl{margin:0 0 0 12px;border-left:1px solid #000066;padding:10px 0 0 22px}
+.study dl div{position:relative;display:grid;grid-template-columns:34% 1fr;gap:12px;padding:12px;background:white;border:1px solid #bbb;margin:10px 0;align-items:center}
+.study dl div:before{content:'';position:absolute;left:-23px;width:22px;border-top:1px solid #000066;top:50%}
+.study dt{font:bold 14px 'Courier New',monospace;color:#000066}
+.study dd{margin:0;font-size:17px}
+.study *{overflow-wrap:anywhere}
+.study .sheet{overflow:hidden;display:block;position:relative;aspect-ratio:164/199;max-width:510px;margin:auto}
+.study .sheet img{position:absolute;width:585.366%;max-width:none;left:-478.05%;top:-74.37%}
+.study .links{font-size:16px;display:flex;flex-wrap:wrap;gap:10px 20px;margin-top:34px;padding-top:14px;border-top:2px groove #eee}
+@media(max-width:600px){.study{margin:26px auto;font-size:18px}.study dl div{grid-template-columns:1fr;gap:4px}.study h2{font-size:25px}.study figure{margin:24px auto}}
+

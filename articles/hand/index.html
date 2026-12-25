@@ -1,0 +1,49 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>How far does a hand move while a model runs? · Rayan El Idrissi</title><meta name="description" content="A camera delivers a frame every 8.3 milliseconds. A hand model needs 9. That gap of 0.7 ms looks harmless. If the system processes every frame, the pose on screen is more than 400 ms old after five seconds, and 3.5 cm from the real hand. If"><link rel="stylesheet" href="style.css?v=nav4"><link rel="stylesheet" href="studies.css"><link rel="stylesheet" href="figures.css"><script defer src="figures.js?v=2"></script><script defer src="lab-data.js?v=2"></script><script defer src="lab-figures.js?v=2"></script><link rel="stylesheet" href="project-post.css?v=2"></head><body id="top"><nav aria-label="Index" class="www-index"><a href="../../#top" style="--icon:0%">Home</a><a href="../../#research" style="--icon:20%">Timeline</a><a href="../../#articles" style="--icon:40%" aria-current="true">Articles</a><a href="../../#elsewhere" style="--icon:80%">News</a></nav><article class="study project-post"><a class="back" href="../../#articles">← Articles</a>
+<main>
+<h1>How far does a hand move while a model runs?</h1>
+<div class="meta">Rayan El Idrissi · On-device inference · 3D hand reconstruction · December 2026</div>
+<p class="kind">Research post · Measured on a laptop CPU, with a simulated camera pipeline</p>
+<div class="sources"><a href="lab/hand.py">Code</a><a href="lab/results/hand.json">Results</a></div>
+<p class="opening">A camera delivers a frame every 8.3 milliseconds. A hand model needs 9. That gap of 0.7 ms looks harmless. If the system processes every frame, the pose on screen is more than 400 ms old after five seconds, and 3.5 cm from the real hand. If it skips to the newest frame, the pose is 17 ms old and 5 mm away. I had designed a benchmark for 3D hand reconstruction on Snapdragon hardware. This laptop version shows why accuracy, latency and scheduling must be measured together.</p>
+<figure class="viz lab" data-lab="hand"><a class="plate" href="assets/lab/hand.svg"><img src="assets/lab/hand.svg" alt="Latency of four builds of a hand model, and error on screen against inference time for three queue policies."></a><figcaption><b>Fig. 01.</b> Error and age of the displayed pose as inference slows down, for a camera at 120 frames per second. The service times have the shape measured on my laptop, scaled to each mean. Ten seconds of simulated motion.</figcaption></figure>
+<h2>Results</h2>
+<table><thead><tr><th scope="col">Build, 4 CPU threads</th><th scope="col" class="n">p50</th><th scope="col" class="n">p95</th><th scope="col" class="n">p99</th><th scope="col" class="n">Joint error</th></tr></thead><tbody>
+<tr><td>FP32</td><td class="n">2.40 ms</td><td class="n">2.97 ms</td><td class="n">3.91 ms</td><td class="n">4.01 mm</td></tr>
+<tr><td>FP32, operators fused</td><td class="n">2.19 ms</td><td class="n">2.66 ms</td><td class="n">3.43 ms</td><td class="n">4.01 mm</td></tr>
+<tr><td>FP32, fused, channels last</td><td class="n">2.07 ms</td><td class="n">2.49 ms</td><td class="n">2.93 ms</td><td class="n">4.01 mm</td></tr>
+<tr><td>INT8, fused</td><td class="n">1.14 ms</td><td class="n">1.53 ms</td><td class="n">2.23 ms</td><td class="n">4.07 mm</td></tr></tbody></table>
+<p>Eight-bit integers halved the median latency and added 0.06 mm of error. Errors assume a palm 9 cm long. The builds were timed in alternation, 600 frames each, so that all of them saw the same state of the machine.</p>
+<h2>Two clocks for the same prediction</h2>
+<p>Every prediction describes the past. The usual accuracy compares it with the hand at the moment of capture. A user compares it with the hand at the moment of display. If t<sub>c</sub> is the capture time and t<sub>d</sub> the display time, the second error is bounded by</p>
+<p class="equation">‖x̂(t<sub>c</sub>) − x(t<sub>d</sub>)‖ ≤ ‖x̂(t<sub>c</sub>) − x(t<sub>c</sub>)‖ + ‖x(t<sub>d</sub>) − x(t<sub>c</sub>)‖</p>
+<p>The first term belongs to the model. The second is how far the hand moved while the system worked. At 50 cm/s and 35 ms it is 17.5 mm, whatever the network does. Try other values.</p>
+<figure id="figure" class="viz" data-fig="02" data-key="hand"></figure>
+<h2>The model under test</h2>
+<p>I trained a small convolutional network to predict 21 joints in three dimensions from a 64 by 64 image. The images are drawings of a parametric hand with random position, rotation, scale and finger curl. The network has six convolution layers and a linear head. It is much simpler than a production hand model. Its role is to give a real latency distribution and a real accuracy cost for each optimisation.</p>
+<p>The average error of 4 mm hides a difference. Palm joints were off by 1.5 mm and fingertips by 7.8 mm. Quantisation raised the palm error by 6% and left the fingertips almost unchanged. A pinch is made with fingertips, so a benchmark for interaction should report them on their own line.</p>
+<h2>A queue that never recovers</h2>
+<p>I then fed a moving hand through the pipeline. A camera produces 120 frames per second, a worker processes them one at a time and a 60 Hz display shows the latest result. Each frame takes a time drawn from the measured distribution, scaled to represent a slower device.</p>
+<table><thead><tr><th scope="col">Mean inference 9 ms, camera interval 8.3 ms</th><th scope="col" class="n">Median age</th><th scope="col" class="n">Error on screen</th><th scope="col" class="n">Frames processed</th></tr></thead><tbody>
+<tr><td>Queue every frame</td><td class="n">417 ms</td><td class="n">34.6 mm</td><td class="n">100%</td></tr>
+<tr><td>Newest frame only</td><td class="n">17 ms</td><td class="n">5.1 mm</td><td class="n">92%</td></tr></tbody></table>
+<p>The queue gains 0.7 ms of delay per frame and never gives it back. After ten seconds the display is most of a second behind. The policy that throws away 8% of the frames is the accurate one. At 5 ms per frame the two policies are indistinguishable, which is how this bug passes a test on a fast development machine and appears on the target device.</p>
+<pre><code>frame = camera.queue.get()           # processes everything, falls behind
+frame = camera.latest(drop_old=True) # always works on the present</code></pre>
+<h2>Predicting the present</h2>
+<p>If the delay is known, the system can extrapolate. I estimated joint velocity from two recent predictions and advanced the pose by its age. At 20 ms per frame this cut the error on screen from 6.9 to 5.7 mm. At 2 ms it made things slightly worse, 4.6 against 4.4 mm. Velocity estimated from noisy joints is noisier still, and there was little delay to repair. The break-even point here was between 9 and 12 ms. Adaptive filters such as the 1€ filter [1] address the same trade between jitter and lag.</p>
+<h2>What this says about Snapdragon</h2>
+<p>I do not report Snapdragon numbers here. An accelerator on a phone has different operators, memory costs and thermal limits, and a laptop CPU predicts none of them. The structure of the benchmark transfers. It changes one optimisation at a time, times the builds in alternation, attaches the capture time to every prediction and evaluates the pose at display time. Energy per frame has to be added on the device.</p>
+<h2>Limitations</h2>
+<ul>
+<li>The images are synthetic line drawings with noise. The joint errors say nothing about real photographs.</li>
+<li>The 9 to 20 ms cases rescale laptop timings. A device that heats up has a distribution that changes shape over time.</li>
+<li>The age of the queued frames depends on the length of the test. Ten seconds is short for a real session.</li>
+<li>Display and camera run on aligned clocks, which removes some jitter that real hardware has.</li></ul>
+<h2>What’s next</h2>
+<p>The next split is between a wrist crossing the image and fingers closing on a small object. The first is dominated by delay and the second by fingertip accuracy. The right point on the latency and accuracy curve is probably different for each.</p>
+<h2>Reproducing it</h2>
+<p class="small">The experiment code for this page was written with Claude, from Anthropic, and run on my laptop in December 2026. <a href="lab/hand.py">Script</a> · <a href="lab/results/hand.json">Raw results</a> · <a href="lab/reproduce.txt">How to rerun it</a></p>
+<h2>References</h2>
+<ol class="refs"><li>G. Casiez, N. Roussel and D. Vogel. <a href="https://doi.org/10.1145/2207676.2208639">1€ Filter: A Simple Speed-based Low-pass Filter for Noisy Input in Interactive Systems</a>. CHI 2012.</li><li>B. Jacob et al. <a href="https://arxiv.org/abs/1712.05877">Quantization and Training of Neural Networks for Efficient Integer-Arithmetic-Only Inference</a>. CVPR 2018.</li><li>F. Zhang et al. <a href="https://arxiv.org/abs/2006.10214">MediaPipe Hands: On-device Real-time Hand Tracking</a>. 2020.</li></ol>
+</main></article>
+<footer><a href="../../#articles">All articles</a></footer></body></html>

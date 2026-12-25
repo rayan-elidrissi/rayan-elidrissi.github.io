@@ -1,0 +1,48 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>When two hands cross, which one is which? · Rayan El Idrissi</title><meta name="description" content="Cross your hands in front of a webcam, then separate them. A tracker can draw a perfect box around each hand and still swap left and right. Alina Glushkova and I built VIBE to compare what vision models see in the same clip. This post isola"><link rel="stylesheet" href="style.css?v=nav4"><link rel="stylesheet" href="studies.css"><link rel="stylesheet" href="figures.css"><script defer src="figures.js?v=2"></script><script defer src="lab-data.js?v=2"></script><script defer src="lab-figures.js?v=2"></script><link rel="stylesheet" href="project-post.css?v=2"></head><body id="top"><nav aria-label="Index" class="www-index"><a href="../../#top" style="--icon:0%">Home</a><a href="../../#research" style="--icon:20%">Timeline</a><a href="../../#articles" style="--icon:40%" aria-current="true">Articles</a><a href="../../#elsewhere" style="--icon:80%">News</a></nav><article class="study project-post"><a class="back" href="../../#articles">← Articles</a>
+<main>
+<h1>When two hands cross, which one is which?</h1>
+<div class="meta">Rayan El Idrissi and Alina Glushkova · Mines Paris – PSL · IHM 2025 · Tracking experiment added December 2026</div>
+<p class="kind">Research post · Demo and simulation</p>
+<div class="sources"><a href="https://rayan-elidrissi.github.io/vibe/">Project site</a><a href="https://rayan-elidrissi.github.io/vibe/resources/demo_video.mp4">Demo video</a><a href="https://github.com/rayan-elidrissi/VIBE">VIBE code</a><a href="lab/vibe.py">Experiment code</a></div>
+<p class="opening">Cross your hands in front of a webcam, then separate them. A tracker can draw a perfect box around each hand and still swap left and right. Alina Glushkova and I built VIBE to compare what vision models see in the same clip. This post isolates the failure that its accuracy scores hide. With identical detections, a tracker that predicts motion kept both identities in 96% of crossings and only 49% of the clips where the hands touched and went back.</p>
+<figure class="viz lab" data-lab="vibe"><a class="plate" href="assets/lab/vibe.svg"><img src="assets/lab/vibe.svg" alt="Two charts of identity survival for four trackers, crossing hands on the left and touching hands on the right."></a><figcaption><b>Fig. 01.</b> Share of clips in which both hands keep their identity. All four trackers receive exactly the same boxes. Simulated clips, 400 per point. The third tab weakens the appearance cue.</figcaption></figure>
+<h2>Results</h2>
+<table><thead><tr><th scope="col">Half-second overlap</th><th scope="col" class="n">Hands cross</th><th scope="col" class="n">Hands touch, go back</th><th scope="col" class="n">p50 / p99 latency</th></tr></thead><tbody>
+<tr><td>Nearest box</td><td class="n">80%</td><td class="n">100%</td><td class="n">70 / 144 µs</td></tr>
+<tr><td>Optimal assignment</td><td class="n">73%</td><td class="n">100%</td><td class="n">67 / 136 µs</td></tr>
+<tr><td>Constant velocity</td><td class="n">96%</td><td class="n">49%</td><td class="n">141 / 297 µs</td></tr>
+<tr><td>Velocity and appearance</td><td class="n">100%</td><td class="n">100%</td><td class="n">150 / 308 µs</td></tr></tbody></table>
+<p>The latency is for the association step alone, in Python, on a laptop CPU. It is small next to the tens of milliseconds a hand detector takes. The choice of tracker is almost free in time and decisive for identity.</p>
+<h2>Why identity matters here</h2>
+<p>Suppose a video shows someone assembling a part, with a tool in the right hand. If the identities swap during a crossing, the record says that the tool changed hands. A model trained on that record learns a step that nobody performed. Box accuracy is computed frame by frame, so it cannot see the mistake.</p>
+<h2>What VIBE does</h2>
+<figure class="image"><a class="plate " href="assets/vibe-demo.gif" title="Open full image"><img src="assets/vibe-demo.gif" alt="A recording of the VIBE interface from the project demo." loading="lazy"></a><figcaption><b>Fig. 02.</b> The VIBE interface. Several models run on the same webcam stream or uploaded clip, next to their resource use.</figcaption></figure>
+<p>VIBE runs hand detection, pose, segmentation and captioning models side by side. It accepts a live stream or a recording. I prefer recordings for comparison. Two live attempts at the same gesture never have the same occlusion, so a difference between models could be a difference between takes.</p>
+<p>The dashboard reports accuracy, F1, latency and memory for each model. In the screenshot below RTMPose Hand and DexYCB Plus Plus show the same F1 of 86%, with displayed latencies of 35–40 ms and 70–90 ms.</p>
+<figure id="figure" class="viz" data-fig="03" data-key="vibe"></figure>
+<h2>Isolating the association step</h2>
+<p>A swap has two possible sources. The detector can lose a hand, or the tracker can link the right boxes in the wrong order. To study the second, I fixed the first. I simulated two hands that meet, overlap and separate. While they overlap, the one behind is hidden. Box centres are jittered by 6% of a hand width and 2% are dropped at random. Every tracker then gets the same list of boxes.</p>
+<p>Each tracker assigns boxes to tracks by minimising a cost. For track i and box j,</p>
+<p class="equation">cᵢⱼ = ‖x̂ᵢ − zⱼ‖ + λ ‖aᵢ − eⱼ‖</p>
+<p>The first term compares the box with the position predicted for the track. For the two simplest trackers the prediction is the last position seen. For the others it comes from a constant-velocity Kalman filter, as in SORT [1]. The second term compares appearance, as in DeepSORT [2]. It is switched off for the first three trackers.</p>
+<h2>Each tracker encodes a guess about people</h2>
+<p>When both hands reappear, position alone is ambiguous. The nearest-box rule assumes that a hand comes out where it went in. That is true when the hands touch and part. The velocity rule assumes that a hand continues through. That is true when they cross. Neither rule is better in general. A benchmark containing only crossings would have ranked the velocity rule first and said nothing about where it fails.</p>
+<p>Optimal assignment minimises the total cost over both hands, so it should beat the greedy nearest box. It did worse on crossings, 73% against 80%. Minimising a cost more thoroughly does not help when the cost describes the wrong motion.</p>
+<h2>How good must appearance be?</h2>
+<p>Appearance settles the ambiguity, and it does not need to be reliable on any one frame. A cue that picks the right hand 84% of the time in a single frame gave 97% correct clips. At 76% it gave 91%. At 68% it gave 75%. The two hands are visible together for many frames before the overlap, so the track accumulates an average. A glove, a sleeve or the tool itself could supply enough signal.</p>
+<h2>Limitations</h2>
+<ul>
+<li>The clips are simulated, with smooth paths and one overlap each. The percentages rank the trackers under controlled conditions. They do not predict performance on VIBE recordings.</li>
+<li>Appearance is a two-dimensional synthetic feature. Two bare hands of the same person look much more alike than most tracked objects.</li>
+<li>The dashboard values are readings from our interface. They are not an independent benchmark of those models.</li>
+</ul>
+<h2>What’s next</h2>
+<p>The experiment suggests a small test set for real footage. Record crossings and touches in equal numbers, label the identity of each hand before and after, and report the two rates separately. A metric such as HOTA [3] separates detection from association on longer clips. I would add both to VIBE next to F1.</p>
+
+<h2>Acknowledgements</h2>
+<p>VIBE is joint work with Alina Glushkova at Mines Paris – PSL and was demonstrated at IHM 2025.</p>
+<p class="small">The experiment code for this page was written with Claude, from Anthropic, and run on my laptop in December 2026. <a href="lab/vibe.py">Script</a> · <a href="lab/results/vibe.json">Raw results</a> · <a href="lab/reproduce.txt">How to rerun it</a></p>
+<h2>References</h2>
+<ol class="refs"><li>A. Bewley et al. <a href="https://arxiv.org/abs/1602.00763">Simple Online and Realtime Tracking</a>. ICIP 2016.</li><li>N. Wojke, A. Bewley and D. Paulus. <a href="https://arxiv.org/abs/1703.07402">Simple Online and Realtime Tracking with a Deep Association Metric</a>. ICIP 2017.</li><li>J. Luiten et al. <a href="https://arxiv.org/abs/2009.07736">HOTA: A Higher Order Metric for Evaluating Multi-Object Tracking</a>. IJCV 2021.</li><li>F. Zhang et al. <a href="https://arxiv.org/abs/2006.10214">MediaPipe Hands: On-device Real-time Hand Tracking</a>. 2020.</li><li>T. Jiang et al. <a href="https://arxiv.org/abs/2303.07399">RTMPose: Real-Time Multi-Person Pose Estimation based on MMPose</a>. 2023.</li></ol>
+</main></article>
+<footer><a href="../../#articles">All articles</a></footer></body></html>

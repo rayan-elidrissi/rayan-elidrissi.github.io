@@ -1,0 +1,2241 @@
+diff --git a/Backend/prisma/schema.prisma b/Backend/prisma/schema.prisma
+index 44be5b5..f356418 100644
+--- a/Backend/prisma/schema.prisma
++++ b/Backend/prisma/schema.prisma
+@@ -50,6 +50,10 @@ model LocalManifestEntry {
+   size              Int      // Original size
+   mimeType          String?
+   metadata          String?  // JSON metadata
++
++  // Concurrency
++  baseCommitId      String?  // Repo head when the file was staged (bytes as hex)
++  stagedBy          String?  // Sui address of the author, lowercase
+   
+   createdAt         DateTime @default(now())
+   
+diff --git a/Backend/src/api/routes/repos.ts b/Backend/src/api/routes/repos.ts
+index 82ead80..20d3daf 100644
+--- a/Backend/src/api/routes/repos.ts
++++ b/Backend/src/api/routes/repos.ts
+@@ -214,12 +214,13 @@ router.get('/:repoObjectId', async (req: Request, res: Response, next) => {
+ /**
+  * POST /api/repos/:repoObjectId/files
+  * Upload and stage a file
+- * Body: { file: { filename: string, content: Buffer|string, mimeType?: string }, callerAddress: string }
++ * Body: { file: { filename: string, content: Buffer|string, mimeType?: string }, callerAddress: string, baseCommitId?: string }
++ * baseCommitId is the commit the author edited, as returned by clone. Defaults to the current head.
+  */
+ router.post('/:repoObjectId/files', async (req: Request, res: Response, next) => {
+   try {
+     const { repoObjectId } = req.params;
+-    const { file, callerAddress } = req.body;
++    const { file, callerAddress, baseCommitId } = req.body;
+ 
+     if (!file || !file.filename || !file.content) {
+       const error: ApiError = new Error('file object with filename and content is required');
+@@ -247,6 +248,7 @@ router.post('/:repoObjectId/files', async (req: Request, res: Response, next) =>
+         size: buffer.length,
+       },
+       callerAddress,
++      baseCommitId,
+     });
+ 
+     res.status(201).json({
+diff --git a/Backend/src/application/usecases/CloneUseCase.ts b/Backend/src/application/usecases/CloneUseCase.ts
+index 3ece8f4..cb36e7d 100644
+--- a/Backend/src/application/usecases/CloneUseCase.ts
++++ b/Backend/src/application/usecases/CloneUseCase.ts
+@@ -53,7 +53,9 @@ export class CloneUseCase {
+     const { repoObjectId, callerAddress } = request;
+ 
+     // 1. Verify caller is reader, writer, or owner
+-    const isReader = await this.suiChainService.isReader(repoObjectId, callerAddress);
++    const isReader =
++      (await this.suiChainService.isReader(repoObjectId, callerAddress)) ||
++      (await this.suiChainService.isWriter(repoObjectId, callerAddress)); // is_reader does not include writers
+     if (!isReader) {
+       throw new Error(`Address ${callerAddress} is not authorized to read repository ${repoObjectId}`);
+     }
+@@ -99,9 +101,10 @@ export class CloneUseCase {
+         console.log(`[Clone] Unsealed FileKey: ${entry.filename}`);
+ 
+         // Decrypt file
+-        // Note: We need nonce from somewhere - for now, assume it's stored with ciphertext
+-        // In production, nonce should be in manifest or derived
+-        const nonce = Buffer.alloc(24); // Placeholder - should be from manifest
++        if (!entry.nonce) {
++          throw new Error('the manifest has no nonce (committed before nonces were stored)');
++        }
++        const nonce = Buffer.from(entry.nonce, 'hex');
+         const decryptResult = this.encryptionService.decryptFile(
+           ciphertext,
+           nonce,
+diff --git a/Backend/src/application/usecases/CommitUseCase.ts b/Backend/src/application/usecases/CommitUseCase.ts
+index 0d68d3f..2a34024 100644
+--- a/Backend/src/application/usecases/CommitUseCase.ts
++++ b/Backend/src/application/usecases/CommitUseCase.ts
+@@ -4,6 +4,8 @@ import { ILocalRepoIndexRepository } from '../../domain/repositories/ILocalRepoI
+ import { ISealService } from '../../domain/services/ISealService';
+ import { IEncryptionService } from '../../domain/services/IEncryptionService';
+ import { ITeeService } from '../../domain/services/ITeeService';
++import { LocalManifestEntry } from '../../domain/entities/LocalRepoIndex';
++import { CommitConflictError } from '../../domain/errors/CommitConflictError';
+ import { createHash } from 'node:crypto';
+ 
+ export interface PrepareCommitRequest {
+@@ -28,18 +30,32 @@ export interface CommitResult {
+   commitSuiscanUrl: string; // Link to view Commit object on Suiscan
+ }
+ 
++interface ManifestFile {
++  filename: string;
++  path?: string | null;
++  ciphertextBlobId: string;
++  sealedKeyBlobId: string;
++  cipherHash: string;
++  cipherSuite: string;
++  nonce?: string | null; // Missing in manifests written before it was stored
++  size: number;
++  mimeType?: string | null;
++}
++
++const pathOf = (file: { path?: string | null; filename: string }): string => file.path || file.filename;
++
+ /**
+  * Use case: Commit staged files
+  * 
+  * Flow:
+- * 1. Get staged entries from local cache
+- * 2. Build manifest JSON
+- * 3. Upload manifest to Walrus
+- * 4. Calculate Merkle root
+- * 5. Get current head from Sui
+- * 6. Verify signature (author signed the root)
+- * 7. Call Move push_commit() on Sui
+- * 8. Update local cache
++ * 1. Get the author's staged entries from local cache
++ * 2. Get current head from Sui
++ * 3. Refuse staged files that someone else changed since they were staged
++ * 4. Build the full manifest: files of the head, updated with the staged files
++ * 5. Upload manifest to Walrus
++ * 6. Calculate Merkle root
++ * 7. Prepare Move push_commit() with that same head as parent
++ * 8. After signing, execute it and update local cache
+  */
+ export class CommitUseCase {
+   constructor(
+@@ -55,7 +71,7 @@ export class CommitUseCase {
+     const { repoObjectId, authorAddress, note } = request;
+ 
+     // 1. Get staged entries
+-    let stagedEntries = await this.localRepoIndexRepository.getStagedEntries(repoObjectId);
++    let stagedEntries = await this.localRepoIndexRepository.getStagedEntries(repoObjectId, authorAddress);
+     if (stagedEntries.length === 0) {
+       throw new Error('No staged entries to commit');
+     }
+@@ -184,25 +200,19 @@ export class CommitUseCase {
+ 
+     console.log(`[Commit] ✅ TEE verification complete. ${stagedEntries.length} legal file(s) ready to commit.`);
+ 
+-    // 3. Build manifest JSON
++    // 3. Build the full manifest on top of the current head
++    const parentCommitId = await this.suiChainService.getHeadCommitId(repoObjectId);
++    console.log(`[Commit] Parent commit: ${parentCommitId || 'none (first commit)'}`);
++
+     const manifest = {
+       version: '1.0',
+-      entries: stagedEntries.map(entry => ({
+-        filename: entry.filename,
+-        path: entry.path,
+-        ciphertextBlobId: entry.ciphertextBlobId,
+-        sealedKeyBlobId: entry.sealedKeyBlobId,
+-        cipherHash: entry.cipherHash,
+-        cipherSuite: entry.cipherSuite,
+-        size: entry.size,
+-        mimeType: entry.mimeType,
+-      })),
++      entries: await this.mergeIntoHead(stagedEntries, parentCommitId),
+       note,
+       timestamp: Date.now(),
+     };
+ 
+     const manifestJson = JSON.stringify(manifest, null, 2);
+-    console.log(`[Commit] Manifest built: ${stagedEntries.length} entries`);
++    console.log(`[Commit] Manifest built: ${manifest.entries.length} entries, ${stagedEntries.length} staged`);
+ 
+     // 4. Upload manifest to Walrus
+     const manifestBuffer = Buffer.from(manifestJson, 'utf-8');
+@@ -216,12 +226,7 @@ export class CommitUseCase {
+     const merkleRoot = manifestHash;
+     console.log(`[Commit] Merkle root: ${merkleRoot}`);
+ 
+-    // 6. Get current head from Sui
+-    const currentHead = await this.suiChainService.getHeadCommitId(repoObjectId);
+-    const parentCommitId = currentHead || null;
+-    console.log(`[Commit] Parent commit: ${parentCommitId || 'none (first commit)'}`);
+-
+-    // 7. Prepare transaction for frontend signing
++    // 6. Prepare transaction for frontend signing
+     console.log(`[Commit] Preparing push_commit transaction...`);
+     const preparedTx = await this.suiChainService.preparePushCommit({
+       repoObjectId,
+@@ -288,8 +293,7 @@ export class CommitUseCase {
+       timestampMs: Date.now(),
+     });
+ 
+-    // Clear staged entries (they're now committed)
+-    await this.localRepoIndexRepository.clearStagedEntries(repoObjectId);
++    await this.unstageCommitted(repoObjectId, signerAddress, manifestBlobId);
+ 
+     return {
+       commitObjectId: pushResult.commitObjectId,
+@@ -300,5 +304,87 @@ export class CommitUseCase {
+       commitSuiscanUrl,
+     };
+   }
+-}
+ 
++  /**
++   * Files of the head commit, updated with the staged ones.
++   * A staged file conflicts if it differs between the commit it was based on and the head.
++   */
++  private async mergeIntoHead(
++    stagedEntries: LocalManifestEntry[],
++    headCommitId: string | null
++  ): Promise<ManifestFile[]> {
++    const manifests = new Map<string, Map<string, ManifestFile>>();
++    const filesAt = async (commitId: string | null): Promise<Map<string, ManifestFile>> => {
++      if (!commitId) return new Map();
++      const key = commitId.replace(/^0x/, '').toLowerCase();
++      let files = manifests.get(key);
++      if (!files) {
++        const { manifestBlobId } = await this.suiChainService.getCommitInfo(commitId);
++        files = new Map((await this.readManifest(manifestBlobId)).map(file => [pathOf(file), file]));
++        manifests.set(key, files);
++      }
++      return files;
++    };
++
++    const head = await filesAt(headCommitId);
++    const merged = new Map(head);
++    const conflicts: string[] = [];
++
++    // Staged twice: the last upload wins
++    const staged = new Map(stagedEntries.map(entry => [pathOf(entry), entry]));
++    for (const [path, entry] of staged) {
++      const current = head.get(path)?.ciphertextBlobId;
++      const seen = (await filesAt(entry.baseCommitId)).get(path)?.ciphertextBlobId;
++      if (current !== seen && current !== entry.ciphertextBlobId) {
++        conflicts.push(path);
++      }
++      merged.set(path, {
++        filename: entry.filename,
++        path: entry.path,
++        ciphertextBlobId: entry.ciphertextBlobId,
++        sealedKeyBlobId: entry.sealedKeyBlobId,
++        cipherHash: entry.cipherHash,
++        cipherSuite: entry.cipherSuite,
++        nonce: entry.nonce,
++        size: entry.size,
++        mimeType: entry.mimeType,
++      });
++    }
++
++    if (conflicts.length > 0) {
++      throw new CommitConflictError(conflicts);
++    }
++    return [...merged.values()];
++  }
++
++  private async readManifest(manifestBlobId: string): Promise<ManifestFile[]> {
++    const manifest = JSON.parse((await this.walrusService.downloadBlob(manifestBlobId)).toString('utf-8'));
++    if (!Array.isArray(manifest.entries)) {
++      throw new Error(`Invalid manifest: ${manifestBlobId}`);
++    }
++    return manifest.entries;
++  }
++
++  /**
++   * Unstage what the commit contains, and nothing staged since it was prepared.
++   * The commit is already on-chain, so a failure here must not be reported as a failed commit.
++   */
++  private async unstageCommitted(repoObjectId: string, author: string, manifestBlobId: string): Promise<void> {
++    try {
++      const committed = new Map((await this.readManifest(manifestBlobId)).map(file => [pathOf(file), file]));
++      const staged = await this.localRepoIndexRepository.getStagedEntries(repoObjectId, author);
++      const lastCommitted = new Map<string, number>();
++      staged.forEach((entry, i) => {
++        if (committed.get(pathOf(entry))?.ciphertextBlobId === entry.ciphertextBlobId) lastCommitted.set(pathOf(entry), i);
++      });
++      // Earlier uploads of the same file were superseded by the committed one
++      for (const [i, entry] of staged.entries()) {
++        if (i <= (lastCommitted.get(pathOf(entry)) ?? -1)) {
++          await this.localRepoIndexRepository.removeStagedEntry(entry.id);
++        }
++      }
++    } catch (error: any) {
++      console.warn(`[Commit] Commit published, but its files are still staged: ${error.message}`);
++    }
++  }
++}
+diff --git a/Backend/src/application/usecases/ConcurrentCommits.test.ts b/Backend/src/application/usecases/ConcurrentCommits.test.ts
+new file mode 100644
+index 0000000..3505c63
+--- /dev/null
++++ b/Backend/src/application/usecases/ConcurrentCommits.test.ts
+@@ -0,0 +1,339 @@
++import { UploadFilesUseCase } from './UploadFilesUseCase';
++import { CommitUseCase, PrepareCommitResult } from './CommitUseCase';
++import { CloneUseCase } from './CloneUseCase';
++import { SuiChainService } from '../../infrastructure/blockchain/SuiChainService';
++import { MoveCall, SuiExecutionError } from '../../infrastructure/blockchain/SuiNode';
++import { EncryptionService } from '../../infrastructure/crypto/EncryptionService';
++import { LocalRepoIndexRepository } from '../../infrastructure/repositories/LocalRepoIndexRepository';
++
++/**
++ * Runs the real use cases, chain service, encryption and staging repository.
++ * Only the outside world is faked: the Sui node, Walrus, Seal and SQLite.
++ * The fake node applies the same parent == head rule as push_commit in sirius.move.
++ */
++const REPO = '0x' + 'aa'.repeat(32);
++const ALICE = '0x' + '01'.repeat(32);
++const BOB = '0x' + '02'.repeat(32);
++
++/** One API server for everybody, or one per person, each with its own staging database. */
++type Deployment = 'one shared server' | 'one server each';
++
++function createWorld(deployment: Deployment = 'one shared server') {
++  const blobs = new Map<string, Buffer>();
++  const commits = new Map<string, any>();
++  let head: number[] = [];
++  let counter = 0;
++
++  /** push_commit in sirius.move, or its abort when parent != head */
++  const push = (call: MoveCall) => {
++    const [, parent, manifest_blob_id, merkle_root] = call.arguments.map(a => a.value) as number[][];
++    if (Buffer.compare(Buffer.from(parent), Buffer.from(head)) !== 0) {
++      throw new SuiExecutionError('MoveAbort in push_commit', { function: 'push_commit', code: 2 });
++    }
++    return { repo_id: REPO, parent, manifest_blob_id, merkle_root, author: ALICE, timestamp_ms: '0' };
++  };
++  const node = {
++    async readObject(id: string) {
++      return id === REPO
++        ? { owner: ALICE, writers: [ALICE, BOB], readers: [], head, sealed_rmk_blob_id: [], created_at_ms: '0', deleted: false }
++        : commits.get(id.replace(/^0x/, '')) ?? null;
++    },
++    async check(call: MoveCall) {
++      push(call);
++    },
++    async view(call: MoveCall) {
++      const mayWrite = [ALICE, BOB].includes(call.arguments[1].value as string);
++      return Uint8Array.from([call.target.endsWith('::is_writer') && mayWrite ? 1 : 0]);
++    },
++    async execute(transactionBytes: string) {
++      const commit = push(JSON.parse(Buffer.from(transactionBytes, 'base64').toString()));
++      const id = (++counter).toString(16).padStart(64, '0');
++      commits.set(id, commit);
++      head = [...Buffer.from(id, 'hex')];
++      return { digest: 'tx', created: [{ id: '0x' + id, type: '0x1::repository::Commit' }] };
++    },
++  };
++
++  const matches = (row: any, where: any): boolean =>
++    Object.entries(where).every(([key, value]) =>
++      key === 'OR' ? (value as any[]).some(w => matches(row, w)) : (row[key] ?? null) === value
++    );
++  const createPrisma = (rows: any[]) => ({
++    localManifestEntry: {
++      create: async ({ data }: any) => {
++        const row = { ...data, id: `row${++counter}`, createdAt: new Date() };
++        rows.push(row);
++        return row;
++      },
++      findMany: async ({ where }: any) => rows.filter(r => matches(r, where)),
++      delete: async ({ where }: any) => rows.splice(rows.findIndex(r => r.id === where.id), 1)[0],
++      deleteMany: async ({ where }: any) => {
++        for (let i = rows.length - 1; i >= 0; i--) if (matches(rows[i], where)) rows.splice(i, 1);
++      },
++    },
++    localCommitCache: { create: async ({ data }: any) => data },
++  });
++
++  const walrus: any = {
++    uploadBuffer: async (buffer: Buffer) => {
++      const blobId = `blob${++counter}`;
++      blobs.set(blobId, buffer);
++      return { blobId };
++    },
++    downloadBlob: async (blobId: string) => {
++      const blob = blobs.get(blobId);
++      if (!blob) throw new Error(`Blob not found: "${blobId}"`);
++      return blob;
++    },
++  };
++  const seal: any = {
++    sealKey: async (key: Buffer) => ({ sealedBlob: key }),
++    unsealKey: async (key: Buffer) => ({ key }),
++  };
++
++  const createServer = () => {
++    const chain = new SuiChainService();
++    (chain as any).node = node;
++    (chain as any).packageId = '0x1';
++    const encryption = new EncryptionService();
++    const staging = new LocalRepoIndexRepository(createPrisma([]) as any);
++    return {
++      staging,
++      upload: new UploadFilesUseCase(walrus, seal, chain, encryption, staging),
++      commit: new CommitUseCase(walrus, chain, staging, seal, encryption, {} as any),
++      clone: new CloneUseCase(walrus, chain, seal, encryption),
++    };
++  };
++  const alices = createServer();
++  const bobs = deployment === 'one server each' ? createServer() : alices;
++  const serverOf = (author: string) => (author === ALICE ? alices : bobs);
++
++  const world = {
++    walrus,
++    headId: () => Buffer.from(head).toString('hex') || null,
++    stage: (author: string, filename: string, text: string, baseCommitId?: string | null) =>
++      serverOf(author).upload.execute({
++        repoObjectId: REPO,
++        file: { buffer: Buffer.from(text), filename, mimeType: 'text/plain', size: text.length },
++        callerAddress: author,
++        ...(baseCommitId === undefined ? {} : { baseCommitId }),
++      }),
++    prepare: (author: string) => serverOf(author).commit.execute({ repoObjectId: REPO, authorAddress: author }),
++    push: (author: string, p: PrepareCommitResult) =>
++      serverOf(author).commit.executeSignedTransaction(REPO, p.parentCommitId, p.manifestBlobId, p.merkleRoot, p.transactionBytes, 'sig', 'key', author),
++    stagedBy: async (author: string) => (await serverOf(author).staging.getStagedEntries(REPO, author)).map(e => e.filename),
++    commit: async (author: string) => world.push(author, await world.prepare(author)),
++    clone: async () => {
++      const { files } = await alices.clone.execute({ repoObjectId: REPO, callerAddress: ALICE });
++      return Object.fromEntries(files.map(f => [f.filename, f.plaintext.toString()]));
++    },
++    /** File names in the manifest of the current head, read without the clone path. */
++    listed: () => {
++      const manifestId = Buffer.from(commits.get(Buffer.from(head).toString('hex')).manifest_blob_id).toString();
++      return JSON.parse(blobs.get(manifestId)!.toString()).entries.map((e: any) => e.filename).sort();
++    },
++  };
++  return world;
++}
++
++type World = ReturnType<typeof createWorld>;
++
++async function publishThreeFiles(deployment?: Deployment): Promise<World> {
++  const world = createWorld(deployment);
++  for (const name of ['a', 'b', 'c']) await world.stage(ALICE, name, `${name}1`);
++  await world.commit(ALICE);
++  return world;
++}
++
++/** The 20 ways to interleave stage, prepare and push of two people. */
++function interleavings(): string[][] {
++  const merge = (x: string[], y: string[]): string[][] =>
++    !x.length || !y.length
++      ? [[...x, ...y]]
++      : [...merge(x.slice(1), y).map(r => [x[0], ...r]), ...merge(x, y.slice(1)).map(r => [y[0], ...r])];
++  return merge(['A stage', 'A prepare', 'A push'], ['B stage', 'B prepare', 'B push']);
++}
++
++async function play(deployment: Deployment, order: string[], bobFile: string) {
++  const world = await publishThreeFiles(deployment);
++  const prepared: Record<string, PrepareCommitResult> = {};
++  const accepted: string[] = [];
++  const refusals: any[] = [];
++  for (const step of order) {
++    const [who, action] = step.split(' ');
++    const author = who === 'A' ? ALICE : BOB;
++    try {
++      if (action === 'stage') await world.stage(author, who === 'A' ? 'a' : bobFile, `edit ${who}`);
++      if (action === 'prepare') prepared[who] = await world.prepare(author);
++      if (action === 'push' && prepared[who]) {
++        await world.push(author, prepared[who]);
++        accepted.push(who);
++      }
++    } catch (error) {
++      refusals.push(error);
++    }
++  }
++  // Second accepted edit was staged before the first one was published: its author never saw it.
++  const unseen = accepted.length === 2 && order.indexOf(`${accepted[1]} stage`) < order.indexOf(`${accepted[0]} push`);
++  return { world, accepted, refusals, unseen };
++}
++
++beforeAll(() => {
++  jest.spyOn(console, 'log').mockImplementation(() => undefined);
++  jest.spyOn(console, 'warn').mockImplementation(() => undefined);
++  jest.spyOn(console, 'error').mockImplementation(() => undefined);
++});
++afterAll(() => jest.restoreAllMocks());
++
++describe.each<Deployment>(['one shared server', 'one server each'])('two people committing, %s', deployment => {
++  it('never replaces an edit the author has not seen, in any of the 20 orders', async () => {
++    const orders = interleavings();
++    expect(orders).toHaveLength(20);
++    const silent: string[] = [];
++    for (const order of orders) if ((await play(deployment, order, 'a')).unseen) silent.push(order.join(', '));
++    expect(silent).toEqual([]);
++  });
++
++  it('keeps a refused edit staged, in any of the 20 orders', async () => {
++    const lost: string[] = [];
++    for (const order of interleavings()) {
++      const { world, accepted } = await play(deployment, order, 'a');
++      for (const [who, author] of [['A', ALICE], ['B', BOB]]) {
++        if (!accepted.includes(who) && !(await world.stagedBy(author)).includes('a')) lost.push(`${who}: ${order.join(', ')}`);
++      }
++    }
++    expect(lost).toEqual([]);
++  });
++
++  it('keeps every file in the manifest, in any of the 20 orders', async () => {
++    const incomplete: string[] = [];
++    for (const order of interleavings()) {
++      const { world } = await play(deployment, order, 'a');
++      if (world.listed().join() !== 'a,b,c') incomplete.push(order.join(', '));
++    }
++    expect(incomplete).toEqual([]);
++  });
++
++  it('reports every refusal as a 409 conflict', async () => {
++    let refused = 0;
++    for (const order of interleavings()) {
++      const { refusals } = await play(deployment, order, 'a');
++      refused += refusals.length;
++      for (const error of refusals) expect(error).toMatchObject({ statusCode: 409 });
++    }
++    expect(refused).toBe(18); // all orders except the two sequential ones
++  });
++
++  it('keeps both edits when they touch different files, after at most one retry each', async () => {
++    for (const order of interleavings()) {
++      const { world, accepted } = await play(deployment, order, 'b');
++      for (const who of ['A', 'B']) if (!accepted.includes(who)) await world.commit(who === 'A' ? ALICE : BOB);
++      expect(await world.clone()).toEqual({ a: 'edit A', b: 'edit B', c: 'c1' });
++    }
++  });
++});
++
++describe('a single conflict', () => {
++  it('names the file, keeps the staged edit, and accepts it once it is staged again', async () => {
++    const world = await publishThreeFiles();
++    await world.stage(ALICE, 'a', 'from Alice');
++    await world.stage(BOB, 'a', 'from Bob');
++    await world.commit(BOB);
++
++    await expect(world.commit(ALICE)).rejects.toMatchObject({ statusCode: 409, paths: ['a'] });
++    await expect(world.commit(ALICE)).rejects.toMatchObject({ paths: ['a'] });
++    expect((await world.clone()).a).toBe('from Bob');
++
++    await world.stage(ALICE, 'a', 'reviewed by Alice');
++    await world.commit(ALICE);
++    expect((await world.clone()).a).toBe('reviewed by Alice');
++  });
++
++  it('detects two people adding the same new file', async () => {
++    const world = await publishThreeFiles();
++    await world.stage(ALICE, 'new', 'from Alice');
++    await world.stage(BOB, 'new', 'from Bob');
++    await world.commit(BOB);
++    await expect(world.commit(ALICE)).rejects.toMatchObject({ paths: ['new'] });
++  });
++
++  it('uses the version the client says it edited, even if it is older than the head at upload', async () => {
++    const world = await publishThreeFiles();
++    const cloned = world.headId();
++    await world.stage(BOB, 'a', 'from Bob');
++    await world.commit(BOB);
++    await world.stage(ALICE, 'a', 'edited from the old copy', cloned);
++    await expect(world.commit(ALICE)).rejects.toMatchObject({ paths: ['a'] });
++  });
++
++  it('detects a conflict on the very first commit', async () => {
++    const world = createWorld();
++    await world.stage(ALICE, 'a', 'from Alice');
++    await world.stage(BOB, 'a', 'from Bob');
++    await world.commit(BOB);
++    await expect(world.commit(ALICE)).rejects.toMatchObject({ paths: ['a'] });
++  });
++
++  it('is refused by the contract when the head moves while the manifest is uploading', async () => {
++    const world = await publishThreeFiles();
++    await world.stage(ALICE, 'a', 'from Alice');
++    await world.stage(BOB, 'a', 'from Bob');
++    const bobs = await world.prepare(BOB);
++    const uploadBuffer = world.walrus.uploadBuffer;
++    world.walrus.uploadBuffer = async (buffer: Buffer) => {
++      world.walrus.uploadBuffer = uploadBuffer;
++      await world.push(BOB, bobs);
++      return uploadBuffer(buffer);
++    };
++    await expect(world.commit(ALICE)).rejects.toMatchObject({ statusCode: 409, paths: [] });
++    await expect(world.commit(ALICE)).rejects.toMatchObject({ paths: ['a'] });
++    expect((await world.clone()).a).toBe('from Bob');
++  });
++});
++
++describe('staging', () => {
++  it('commits only the files staged by the author', async () => {
++    const world = await publishThreeFiles();
++    await world.stage(ALICE, 'a', 'a2');
++    await world.stage(BOB, 'b', 'b2');
++    await world.commit(ALICE);
++    expect(await world.clone()).toEqual({ a: 'a2', b: 'b1', c: 'c1' });
++    await world.commit(BOB);
++    expect(await world.clone()).toEqual({ a: 'a2', b: 'b2', c: 'c1' });
++  });
++
++  it('keeps a file staged while the wallet was signing', async () => {
++    const world = await publishThreeFiles();
++    await world.stage(ALICE, 'a', 'a2');
++    const prepared = await world.prepare(ALICE);
++    await world.stage(ALICE, 'b', 'b2');
++    await world.push(ALICE, prepared);
++    await world.commit(ALICE);
++    expect(await world.clone()).toEqual({ a: 'a2', b: 'b2', c: 'c1' });
++  });
++});
++
++describe('manifest', () => {
++  it('lets a fresh clone decrypt the files', async () => {
++    const world = await publishThreeFiles();
++    expect(await world.clone()).toEqual({ a: 'a1', b: 'b1', c: 'c1' });
++  });
++
++  it('lists a file once when it was staged twice, with the last content', async () => {
++    const world = await publishThreeFiles();
++    await world.stage(ALICE, 'a', 'draft');
++    await world.stage(ALICE, 'a', 'final');
++    await world.commit(ALICE);
++    expect(world.listed()).toEqual(['a', 'b', 'c']);
++    expect((await world.clone()).a).toBe('final');
++  });
++
++  it('refuses to commit when the current manifest cannot be read, rather than dropping files', async () => {
++    const world = await publishThreeFiles();
++    await world.stage(ALICE, 'a', 'a2');
++    world.walrus.downloadBlob = async () => {
++      throw new Error('Walrus unavailable');
++    };
++    await expect(world.prepare(ALICE)).rejects.toThrow('Walrus unavailable');
++  });
++});
+diff --git a/Backend/src/application/usecases/UploadFilesUseCase.ts b/Backend/src/application/usecases/UploadFilesUseCase.ts
+index c9a0f4f..d52f55f 100644
+--- a/Backend/src/application/usecases/UploadFilesUseCase.ts
++++ b/Backend/src/application/usecases/UploadFilesUseCase.ts
+@@ -13,6 +13,7 @@ export interface UploadFileRequest {
+     size: number;
+   };
+   callerAddress: string; // Must be writer or owner
++  baseCommitId?: string | null; // Commit the author edited. Defaults to the head at upload time
+ }
+ 
+ export interface UploadFileResult {
+@@ -47,7 +48,7 @@ export class UploadFilesUseCase {
+   ) {}
+ 
+   async execute(request: UploadFileRequest): Promise<UploadFileResult> {
+-    const { repoObjectId, file, callerAddress } = request;
++    const { repoObjectId, file, callerAddress, baseCommitId } = request;
+ 
+     // 1. Verify caller is writer or owner
+     const repoInfo = await this.suiChainService.getRepositoryInfo(repoObjectId);
+@@ -100,6 +101,8 @@ export class UploadFilesUseCase {
+       nonce: encryptionResult.nonce.toString('hex'), // Store nonce
+       size: file.size,
+       mimeType: file.mimeType,
++      baseCommitId: baseCommitId === undefined ? repoInfo.headCommitId : baseCommitId,
++      stagedBy: callerAddress,
+     });
+ 
+     console.log(`[UploadFile] ✅ File staged: ${manifestEntry.id}`);
+diff --git a/Backend/src/application/usecases/VerifyFilesTeeUseCase.ts b/Backend/src/application/usecases/VerifyFilesTeeUseCase.ts
+index 5b31852..266bcde 100644
+--- a/Backend/src/application/usecases/VerifyFilesTeeUseCase.ts
++++ b/Backend/src/application/usecases/VerifyFilesTeeUseCase.ts
+@@ -47,7 +47,7 @@ export class VerifyFilesTeeUseCase {
+     const { repoObjectId, callerAddress } = request;
+ 
+     // Get staged entries
+-    const stagedEntries = await this.localRepoIndexRepository.getStagedEntries(repoObjectId);
++    const stagedEntries = await this.localRepoIndexRepository.getStagedEntries(repoObjectId, callerAddress);
+     
+     if (stagedEntries.length === 0) {
+       return {
+diff --git a/Backend/src/domain/entities/LocalRepoIndex.ts b/Backend/src/domain/entities/LocalRepoIndex.ts
+index b97f107..8740a17 100644
+--- a/Backend/src/domain/entities/LocalRepoIndex.ts
++++ b/Backend/src/domain/entities/LocalRepoIndex.ts
+@@ -27,6 +27,8 @@ export interface LocalManifestEntry {
+   size: number;
+   mimeType: string | null;
+   metadata: any | null;
++  baseCommitId: string | null; // Head when the file was staged
++  stagedBy: string | null;
+   createdAt: Date;
+ }
+ 
+diff --git a/Backend/src/domain/errors/CommitConflictError.ts b/Backend/src/domain/errors/CommitConflictError.ts
+new file mode 100644
+index 0000000..a0f239f
+--- /dev/null
++++ b/Backend/src/domain/errors/CommitConflictError.ts
+@@ -0,0 +1,17 @@
++/**
++ * The repository moved on since the author looked at it.
++ * `paths` lists the files changed by someone else. It is empty when the head moved
++ * between preparing and signing: preparing the commit again is then enough.
++ */
++export class CommitConflictError extends Error {
++  readonly statusCode = 409;
++
++  constructor(readonly paths: string[] = []) {
++    super(
++      paths.length > 0
++        ? `Changed by someone else since you staged: ${paths.join(', ')}. Review the current version, then upload your file again to replace it.`
++        : 'Someone else published a commit while yours was being prepared. Commit again.'
++    );
++    this.name = 'CommitConflictError';
++  }
++}
+diff --git a/Backend/src/domain/repositories/ILocalRepoIndexRepository.ts b/Backend/src/domain/repositories/ILocalRepoIndexRepository.ts
+index 0bf3989..ab390f8 100644
+--- a/Backend/src/domain/repositories/ILocalRepoIndexRepository.ts
++++ b/Backend/src/domain/repositories/ILocalRepoIndexRepository.ts
+@@ -19,6 +19,8 @@ export interface CreateStagedEntryInput {
+   size: number;
+   mimeType?: string;
+   metadata?: any;
++  baseCommitId: string | null;
++  stagedBy: string;
+ }
+ 
+ export interface CacheCommitInput {
+@@ -53,9 +55,10 @@ export interface ILocalRepoIndexRepository {
+   createStagedEntry(input: CreateStagedEntryInput): Promise<LocalManifestEntry>;
+ 
+   /**
+-   * Get all staged entries for a repo
++   * Get staged entries for a repo, oldest first. With an author, only theirs
++   * (and entries staged before authors were recorded)
+    */
+-  getStagedEntries(repoObjectId: string): Promise<LocalManifestEntry[]>;
++  getStagedEntries(repoObjectId: string, author?: string): Promise<LocalManifestEntry[]>;
+ 
+   /**
+    * Clear staged entries (after commit)
+diff --git a/Backend/src/infrastructure/blockchain/SuiChainService.ts b/Backend/src/infrastructure/blockchain/SuiChainService.ts
+index 6993ea9..4df6fd0 100644
+--- a/Backend/src/infrastructure/blockchain/SuiChainService.ts
++++ b/Backend/src/infrastructure/blockchain/SuiChainService.ts
+@@ -1,16 +1,48 @@
+-import { ISuiChainService, CreateRepoParams, CreateRepoResult, PushCommitParams, PushCommitResult, GrantRoleParams, RepositoryInfo, CommitInfo, PrepareTransactionResult, ExecuteTransactionParams } from '../../domain/services/ISuiChainService';
+-import { SuiClient, getFullnodeUrl } from '@mysten/sui/client';
+-import { Transaction } from '@mysten/sui/transactions';
+-
+-/**
+- * Sui Chain Service Implementation
+- * Handles interactions with Sui Move smart contracts
+- */
+-export class SuiChainService implements ISuiChainService {
+-  private client: SuiClient;
+-  private packageId: string;
+-  private network: 'testnet' | 'mainnet' | 'devnet' | 'localnet';
+-
++import { ISuiChainService, CreateRepoParams, CreateRepoResult, PushCommitParams, PushCommitResult, GrantRoleParams, RepositoryInfo, CommitInfo, PrepareTransactionResult, ExecuteTransactionParams } from '../../domain/services/ISuiChainService';
++import { bcs } from '@mysten/sui/bcs';
++import { CommitConflictError } from '../../domain/errors/CommitConflictError';
++import { MoveCall, SuiExecutionError, SuiNetwork, SuiNode } from './SuiNode';
++
++/** Fields of the objects in sirius.move, in the same order */
++const bytes = bcs.vector(bcs.u8());
++const addresses = bcs.vector(bcs.Address);
++const Repository = bcs.struct('Repository', {
++  id: bcs.Address,
++  owner: bcs.Address,
++  writers: addresses,
++  readers: addresses,
++  head: bytes,
++  sealed_rmk_blob_id: bytes,
++  created_at_ms: bcs.u64(),
++  deleted: bcs.bool(),
++});
++const Commit = bcs.struct('Commit', {
++  id: bcs.Address,
++  repo_id: bcs.Address,
++  parent: bytes,
++  manifest_blob_id: bytes,
++  merkle_root: bytes,
++  author: bcs.Address,
++  timestamp_ms: bcs.u64(),
++});
++
++const text = (value: number[]): string => Buffer.from(value).toString('utf-8');
++const hexOrNull = (value: number[]): string | null => Buffer.from(value).toString('hex') || null;
++
++/** E_FORK_DETECTED in sirius.move: parent != head */
++const FORK_DETECTED = 2;
++const isForkAbort = (error: unknown): boolean =>
++  error instanceof SuiExecutionError && error.abort?.function === 'push_commit' && error.abort.code === FORK_DETECTED;
++
++/**
++ * Sui Chain Service Implementation
++ * Handles interactions with Sui Move smart contracts
++ */
++export class SuiChainService implements ISuiChainService {
++  private node: SuiNode;
++  private packageId: string;
++  private network: SuiNetwork;
++
+   /**
+    * Get Suiscan URL for a transaction or object
+    */
+@@ -19,8 +51,8 @@ export class SuiChainService implements ISuiChainService {
+     const baseUrl = network ? `https://suiscan.xyz/${network}` : 'https://suiscan.xyz';
+     return `${baseUrl}/${type}/${id}`;
+   }
+-
+-  constructor() {
++
++  constructor() {
+     // Try to load .env explicitly if not already loaded
+     if (!process.env.SUI_PACKAGE_ID) {
+       try {
+@@ -32,629 +64,164 @@ export class SuiChainService implements ISuiChainService {
+       }
+     }
+     
+-    this.network = (process.env.SUI_NETWORK || 'testnet') as 'testnet' | 'mainnet' | 'devnet' | 'localnet';
+-    this.client = new SuiClient({ url: getFullnodeUrl(this.network) });
+-    this.packageId = process.env.SUI_PACKAGE_ID || '0x0';
+-    
+-    if (this.packageId === '0x0') {
+-      console.warn('[SuiChainService] WARNING: SUI_PACKAGE_ID not set in .env');
+-      console.warn('[SuiChainService] Current working directory:', process.cwd());
+-      console.warn('[SuiChainService] Please set SUI_PACKAGE_ID in Backend/.env (see .env.example)');
+-      console.warn('[SuiChainService] Available env vars:', Object.keys(process.env).filter(k => k.includes('SUI')));
+-    }
+-    
+-    console.log(`[SuiChainService] Initialized with package: ${this.packageId} on ${this.network}`);
+-  }
+-
+-  /**
+-   * Prepare transaction to create a repository
+-   * Returns transaction bytes for frontend signing
+-   */
+-  async prepareCreateRepo(params: CreateRepoParams): Promise<PrepareTransactionResult> {
+-    try {
+-      console.log(`[SuiChainService] Preparing create_repo transaction for owner: ${params.ownerAddress}`);
+-      console.log(`[SuiChainService] Package ID: ${this.packageId}`);
+-      console.log(`[SuiChainService] Network: ${this.network}`);
+-      console.log(`[SuiChainService] Sealed RMK Blob ID: ${params.sealedRmkBlobId}`);
+-      
+-      // Validate package ID
+-      if (!this.packageId || this.packageId === '0x0') {
+-        throw new Error('SUI_PACKAGE_ID is not set or invalid. Please set SUI_PACKAGE_ID in Backend/.env');
+-      }
+-      
+-      // Validate owner address
+-      if (!params.ownerAddress || !params.ownerAddress.startsWith('0x')) {
+-        throw new Error(`Invalid owner address: ${params.ownerAddress}`);
+-      }
+-      
+-      // Validate sealed RMK blob ID
+-      if (!params.sealedRmkBlobId || params.sealedRmkBlobId.length === 0) {
+-        throw new Error(`Invalid sealed RMK blob ID: ${params.sealedRmkBlobId}`);
+-      }
+-      
+-      const tx = new Transaction();
+-      
+-      // Convert sealedRmkBlobId string to vector<u8>
+-      const blobIdBytes = Buffer.from(params.sealedRmkBlobId, 'utf-8');
+-      console.log(`[SuiChainService] Blob ID bytes length: ${blobIdBytes.length}`);
+-      
+-      // Call Move function: create_repo(owner, sealed_rmk_blob_id, initial_writers)
+-      const target = `${this.packageId}::repository::create_repo`;
+-      console.log(`[SuiChainService] Move call target: ${target}`);
+-      
+-      // Prepare initial writers (collaborators) - validate and filter
+-      const initialWriters = (params.initialWriters || []).filter(addr => 
+-        addr && addr.startsWith('0x') && addr.length >= 10
+-      );
+-      console.log(`[SuiChainService] Initial writers (collaborators): ${initialWriters.length}`);
+-      
+-      tx.moveCall({
+-        target,
+-        arguments: [
+-          tx.pure.address(params.ownerAddress),
+-          tx.pure.vector('u8', Array.from(blobIdBytes)),
+-          tx.pure.vector('address', initialWriters), // Pass collaborators as initial writers
+-        ],
+-      });
+-      
+-      // IMPORTANT: We need to validate the transaction, but we cannot serialize a built transaction
+-      // Solution: Build with temporary sender for validation, then create a custom serialization format
+-      // Create a copy for validation
+-      const validationTx = new Transaction();
+-      validationTx.moveCall({
+-        target,
+-        arguments: [
+-          validationTx.pure.address(params.ownerAddress),
+-          validationTx.pure.vector('u8', Array.from(blobIdBytes)),
+-          validationTx.pure.vector('address', initialWriters),
+-        ],
+-      });
+-      validationTx.setSender(params.ownerAddress);
+-      
+-      // Build for validation only
+-      console.log(`[SuiChainService] Building transaction for validation...`);
+-      try {
+-        await validationTx.build({ client: this.client });
+-        console.log(`[SuiChainService] ✅ Transaction validated successfully`);
+-      } catch (buildError: any) {
+-        console.error(`[SuiChainService] ❌ Failed to build transaction:`, buildError);
+-        throw new Error(`Failed to build transaction: ${buildError.message}`);
+-      }
+-      
+-      // Serialize transaction parameters in a custom format
+-      // toJSON() doesn't work for unbuilt transactions, so we create our own format
+-      console.log(`[SuiChainService] Serializing transaction parameters (wallet will rebuild during signing)...`);
+-      const txParams = {
+-        kind: 'moveCall',
+-        target: target,
+-        arguments: [
+-          {
+-            kind: 'address',
+-            value: params.ownerAddress,
+-          },
+-          {
+-            kind: 'vector<u8>',
+-            value: Array.from(blobIdBytes),
+-          },
+-          {
+-            kind: 'vector<address>',
+-            value: initialWriters,
+-          },
+-        ],
+-      };
+-      const txJsonString = JSON.stringify(txParams);
+-      const txBytesBase64 = Buffer.from(txJsonString, 'utf-8').toString('base64');
+-      
+-      console.log(`[SuiChainService] ✅ Transaction prepared (custom format): ${txJsonString.length} chars JSON, base64: ${txBytesBase64.length} chars`);
+-      console.log(`[SuiChainService] Transaction params:`, txParams);
+-      
+-      return {
+-        transactionBytes: txBytesBase64,
+-      };
+-    } catch (error: any) {
+-      console.error(`[SuiChainService] ❌ Error in prepareCreateRepo:`, error);
+-      console.error(`[SuiChainService] Error stack:`, error.stack);
+-      throw error;
+-    }
+-  }
+-
+-  /**
+-   * Execute signed create_repo transaction
+-   */
+-  async executeCreateRepo(params: ExecuteTransactionParams): Promise<CreateRepoResult> {
+-    console.log(`[SuiChainService] Executing signed create_repo transaction`);
+-    console.log(`[SuiChainService] Signer address: ${params.signerAddress}`);
+-    console.log(`[SuiChainService] Transaction bytes length: ${params.transactionBytes.length}`);
+-    console.log(`[SuiChainService] Signature length: ${params.signature.length}`);
+-    
+-    // The frontend sends the signed transaction bytes (transaction + signature combined)
+-    // Deserialize the signed transaction bytes
+-    const signedTxBytes = Buffer.from(params.transactionBytes, 'base64');
+-    
+-    // Log transaction details for debugging
+-    console.log(`[SuiChainService] Signed transaction bytes size: ${signedTxBytes.length} bytes`);
+-    // Note: The sender should be embedded in the signed transaction bytes by the wallet
+-    // However, if the wallet doesn't set the sender, we need to handle it
+-    
+-    // Try to execute the signed transaction
+-    // The Sui SDK executeTransactionBlock expects either:
+-    // 1. Signed transaction bytes (Uint8Array) with sender embedded
+-    // 2. OR unsigned transaction + signature + sender
+-    // 
+-    // If the signed bytes don't have a sender, we might need to pass it explicitly
+-    // However, the SDK API doesn't support passing sender with signed bytes
+-    // So we need to ensure the wallet sets the sender during signing
+-    
+-    try {
+-      const result = await this.client.executeTransactionBlock({
+-        transactionBlock: signedTxBytes,
+-        signature: params.signature, // Pass signature as base64 string (API expects string | string[])
+-        options: {
+-          showEffects: true,
+-          showObjectChanges: true,
+-        },
+-      });
+-      
+-      // Extract created Repository object
+-      const createdObject = result.objectChanges?.find(
+-        (change: any) => change.type === 'created' && change.objectType?.includes('Repository')
+-      );
+-      
+-      if (!createdObject || createdObject.type !== 'created') {
+-        throw new Error('Failed to create Repository object on Sui');
+-      }
+-      
+-      const repoObjectId = createdObject.objectId;
+-      const transactionHash = result.digest;
+-      
+-      console.log(`[SuiChainService] ✅ Repository created: ${repoObjectId}`);
+-      console.log(`[SuiChainService] Transaction: ${this.getSuiscanUrl('tx', transactionHash)}`);
+-      
+-      return {
+-        repoObjectId,
+-        transactionHash,
+-      };
+-    } catch (error: any) {
+-      console.error(`[SuiChainService] ❌ Error executing transaction:`, error);
+-      console.error(`[SuiChainService] Error message:`, error.message);
+-      console.error(`[SuiChainService] Error details:`, {
+-        signerAddress: params.signerAddress,
+-        transactionBytesLength: signedTxBytes.length,
+-        signatureLength: params.signature.length,
+-      });
+-      
+-      // If error is "Missing transaction sender", the wallet didn't set the sender
+-      if (error.message?.includes('Missing transaction sender') || error.message?.includes('sender')) {
+-        throw new Error(`Transaction missing sender. The wallet (Slush) should set the sender automatically during signing. Please verify the transaction in the Slush popup shows your address (${params.signerAddress}) as the sender.`);
+-      }
+-      
+-      throw error;
+-    }
+-  }
+-
+-  /**
+-   * Prepare transaction to push a commit
+-   * Returns transaction bytes for frontend signing
+-   */
+-  async preparePushCommit(params: Omit<PushCommitParams, 'signature' | 'publicKey'>): Promise<PrepareTransactionResult> {
+-    console.log(`[SuiChainService] Preparing push_commit transaction for repo: ${params.repoObjectId}`);
+-    
+-    const tx = new Transaction();
+-    
+-    // IMPORTANT: Get current head from repository using view function to ensure accuracy
+-    const currentHeadHex = await this.getHeadCommitId(params.repoObjectId);
+-    
+-    // Convert parent commit ID (hex string) to vector<u8>
+-    // ALWAYS use the current head from the repository, not the passed parentCommitId
+-    // This ensures we never have a fork error
+-    let parentBytes: Buffer;
+-    if (currentHeadHex && currentHeadHex.length > 0) {
+-      // Repository has a head - use it as parent
+-      parentBytes = Buffer.from(currentHeadHex, 'hex');
+-      console.log(`[SuiChainService] Repository has head: ${currentHeadHex.substring(0, 40)}... (${parentBytes.length} bytes)`);
+-      if (params.parentCommitId && params.parentCommitId !== currentHeadHex) {
+-        console.warn(`[SuiChainService] ⚠️ WARNING: Passed parentCommitId (${params.parentCommitId.substring(0, 20)}...) does not match current head. Using current head instead.`);
+-      }
+-    } else {
+-      // First commit: parent is empty
+-      parentBytes = Buffer.alloc(0);
+-      console.log(`[SuiChainService] ✅ First commit - parent is empty`);
+-    }
+-    
+-    // Convert manifest blob ID to vector<u8>
+-    const manifestBlobIdBytes = Buffer.from(params.manifestBlobId, 'utf-8');
+-    
+-    // Convert merkle root (hex string) to vector<u8>
+-    const merkleRootBytes = Buffer.from(params.merkleRoot, 'hex');
+-    
+-    console.log(`[SuiChainService] Parent bytes length: ${parentBytes.length}, Current head: ${currentHeadHex || 'null'}`);
+-    
+-    // Get repository object
+-    const target = `${this.packageId}::repository::push_commit`;
+-    tx.moveCall({
+-      target,
+-      arguments: [
+-        tx.object(params.repoObjectId), // Repository object
+-        tx.pure.vector('u8', Array.from(parentBytes)), // Vector<u8>
+-        tx.pure.vector('u8', Array.from(manifestBlobIdBytes)), // Vector<u8>
+-        tx.pure.vector('u8', Array.from(merkleRootBytes)), // Vector<u8>
+-      ],
+-    });
+-    
+-    // IMPORTANT: We need to validate the transaction, but we cannot serialize a built transaction
+-    // Solution: Build with temporary sender for validation, then create a custom serialization format
+-    // Create a copy for validation
+-    const validationTx = new Transaction();
+-    validationTx.moveCall({
+-      target,
+-      arguments: [
+-        validationTx.object(params.repoObjectId),
+-        validationTx.pure.vector('u8', Array.from(parentBytes)),
+-        validationTx.pure.vector('u8', Array.from(manifestBlobIdBytes)),
+-        validationTx.pure.vector('u8', Array.from(merkleRootBytes)),
+-      ],
+-    });
+-    validationTx.setSender(params.signerAddress);
+-    
+-    // Build for validation only
+-    console.log(`[SuiChainService] Building transaction for validation...`);
+-    try {
+-      await validationTx.build({ client: this.client });
+-      console.log(`[SuiChainService] ✅ Transaction validated successfully`);
+-    } catch (buildError: any) {
+-      console.error(`[SuiChainService] ❌ Failed to build transaction:`, buildError);
+-      throw new Error(`Failed to build transaction: ${buildError.message}`);
+-    }
+-    
+-    // Serialize transaction parameters in a custom format
+-    // toJSON() doesn't work for unbuilt transactions, so we create our own format
+-    console.log(`[SuiChainService] Serializing transaction parameters (wallet will rebuild during signing)...`);
+-    const txParams = {
+-      kind: 'moveCall',
+-      target: target,
+-      arguments: [
+-        {
+-          kind: 'object',
+-          value: params.repoObjectId,
+-        },
+-        {
+-          kind: 'vector<u8>',
+-          value: Array.from(parentBytes),
+-        },
+-        {
+-          kind: 'vector<u8>',
+-          value: Array.from(manifestBlobIdBytes),
+-        },
+-        {
+-          kind: 'vector<u8>',
+-          value: Array.from(merkleRootBytes),
+-        },
+-      ],
+-    };
+-    const txJsonString = JSON.stringify(txParams);
+-    const txBytesBase64 = Buffer.from(txJsonString, 'utf-8').toString('base64');
+-    
+-    console.log(`[SuiChainService] ✅ Transaction prepared (custom format): ${txJsonString.length} chars JSON, base64: ${txBytesBase64.length} chars`);
+-    
+-    return {
+-      transactionBytes: txBytesBase64,
+-    };
+-  }
+-
+-  /**
+-   * Execute signed push_commit transaction
+-   */
+-  async executePushCommit(params: ExecuteTransactionParams & { repoObjectId: string; parentCommitId: string | null; manifestBlobId: string; merkleRoot: string }): Promise<PushCommitResult> {
+-    console.log(`[SuiChainService] Executing signed push_commit transaction`);
+-    console.log(`[SuiChainService] Signer address: ${params.signerAddress}`);
+-    console.log(`[SuiChainService] Transaction bytes length: ${params.transactionBytes.length}`);
+-    console.log(`[SuiChainService] Signature length: ${params.signature.length}`);
+-    
+-    // The frontend sends transactionBlockBytes (signed transaction) and signature separately
+-    // For Slush wallet, transactionBlockBytes is already a complete signed transaction
+-    // However, the SDK requires signature to be passed, so we pass it
+-    // The SDK should handle the case where transactionBlock is already signed
+-    const signedTxBytes = Buffer.from(params.transactionBytes, 'base64');
+-    
+-    // Log transaction details for debugging
+-    console.log(`[SuiChainService] Signed transaction bytes size: ${signedTxBytes.length} bytes`);
+-    console.log(`[SuiChainService] First 100 bytes (hex): ${signedTxBytes.slice(0, 100).toString('hex')}`);
+-    
+-    // Execute the signed transaction
+-    // Pass both transactionBlock and signature - SDK will handle it correctly
+-    const result = await this.client.executeTransactionBlock({
+-      transactionBlock: signedTxBytes,
+-      signature: params.signature, // Required by SDK, even if transactionBlock is already signed
+-      options: {
+-        showEffects: true,
+-        showObjectChanges: true,
+-      },
+-    });
+-    
+-    // Extract created Commit object
+-    const createdObject = result.objectChanges?.find(
+-      (change) => change.type === 'created' && change.objectType?.includes('Commit')
+-    );
+-    
+-    if (!createdObject || createdObject.type !== 'created') {
+-      throw new Error('Failed to create Commit object on Sui');
+-    }
+-    
+-    const commitObjectId = createdObject.objectId;
+-    const transactionHash = result.digest;
+-    
+-    console.log(`[SuiChainService] ✅ Commit created: ${commitObjectId}`);
+-    console.log(`[SuiChainService] Transaction: ${this.getSuiscanUrl('tx', transactionHash)}`);
+-    
+-    return {
+-      commitObjectId,
+-      transactionHash,
+-    };
+-  }
+-
+-  async createRepo(params: CreateRepoParams): Promise<CreateRepoResult> {
+-    console.log(`[SuiChainService] Creating repo for owner: ${params.ownerAddress}`);
+-    
+-    const tx = new Transaction();
+-    
+-    // Convert sealedRmkBlobId string to vector<u8>
+-    const blobIdBytes = Buffer.from(params.sealedRmkBlobId, 'utf-8');
+-    
+-    // Call Move function: create_repo(owner, sealed_rmk_blob_id)
+-    tx.moveCall({
+-      target: `${this.packageId}::repository::create_repo`,
+-      arguments: [
+-        tx.pure.address(params.ownerAddress), // Address type
+-        tx.pure.vector('u8', Array.from(blobIdBytes)), // Vector<u8>
+-      ],
+-    });
+-    
+-    // Build transaction bytes (for frontend signing)
+-    await tx.build({ client: this.client });
+-    
+-    // TODO: For MVP, return transaction bytes for frontend to sign
+-    // Or implement service account signing
+-    throw new Error('Transaction signing not yet implemented. Return txBytes to frontend for wallet signing.');
+-  }
+-
+-  async pushCommit(params: PushCommitParams): Promise<PushCommitResult> {
+-    console.log(`[SuiChainService] Pushing commit to repo: ${params.repoObjectId}`);
+-    
+-    const tx = new Transaction();
+-    
+-    // Convert parent commit ID (hex string) to vector<u8>
+-    const parentBytes = params.parentCommitId 
+-      ? Buffer.from(params.parentCommitId, 'hex')
+-      : Buffer.alloc(0);
+-    
+-    // Convert manifest blob ID to vector<u8>
+-    const manifestBlobIdBytes = Buffer.from(params.manifestBlobId, 'utf-8');
+-    
+-    // Convert merkle root (hex string) to vector<u8>
+-    const merkleRootBytes = Buffer.from(params.merkleRoot, 'hex');
+-    
+-    // Get repository object
+-    tx.moveCall({
+-      target: `${this.packageId}::repository::push_commit`,
+-      arguments: [
+-        tx.object(params.repoObjectId), // Repository object
+-        tx.pure.vector('u8', Array.from(parentBytes)), // Vector<u8>
+-        tx.pure.vector('u8', Array.from(manifestBlobIdBytes)), // Vector<u8>
+-        tx.pure.vector('u8', Array.from(merkleRootBytes)), // Vector<u8>
+-      ],
+-    });
+-    
+-    // Build transaction bytes (for frontend signing)
+-    await tx.build({ client: this.client });
+-    
+-    // TODO: Sign transaction with service account or return bytes for frontend signing
+-    // For MVP: Frontend will sign with wallet
+-    throw new Error('Transaction signing not yet implemented. Frontend must sign with wallet.');
+-  }
+-
+-  async grantReader(params: GrantRoleParams): Promise<void> {
+-    console.log(`[SuiChainService] Granting reader access to ${params.address} for repo ${params.repoObjectId}`);
+-    
+-    const tx = new Transaction();
+-    
+-    tx.moveCall({
+-      target: `${this.packageId}::repository::grant_reader`,
+-      arguments: [
+-        tx.object(params.repoObjectId),
+-        tx.pure.address(params.address), // Address type
+-      ],
+-    });
+-    
+-    // Build transaction bytes (for frontend signing)
+-    await tx.build({ client: this.client });
+-    
+-    // TODO: Sign and execute
+-    throw new Error('Transaction signing not yet implemented. Use frontend wallet signing.');
+-    
+-    console.log(`[SuiChainService] ✅ Reader access granted`);
+-  }
+-
+-  async grantWriter(params: GrantRoleParams): Promise<void> {
+-    console.log(`[SuiChainService] Granting writer access to ${params.address} for repo ${params.repoObjectId}`);
+-    
+-    const tx = new Transaction();
+-    
+-    tx.moveCall({
+-      target: `${this.packageId}::repository::grant_writer`,
+-      arguments: [
+-        tx.object(params.repoObjectId),
+-        tx.pure.address(params.address), // Address type
+-      ],
+-    });
+-    
+-    // Build transaction bytes (for frontend signing)
+-    await tx.build({ client: this.client });
+-    
+-    // TODO: Sign and execute
+-    throw new Error('Transaction signing not yet implemented. Use frontend wallet signing.');
+-    
+-    console.log(`[SuiChainService] ✅ Writer access granted`);
+-  }
+-
+-  async getRepositoryInfo(repoObjectId: string): Promise<RepositoryInfo> {
+-    console.log(`[SuiChainService] Getting repository info: ${repoObjectId}`);
+-    
+-    const obj = await this.client.getObject({
+-      id: repoObjectId,
+-      options: {
+-        showContent: true,
+-        showType: true,
+-      },
+-    });
+-    
+-    if (!obj.data || obj.data.content?.dataType !== 'moveObject') {
+-      throw new Error(`Repository object not found: ${repoObjectId}`);
+-    }
+-    
+-    const content = obj.data.content.fields as any;
+-    
+-    // Parse the repository fields
+-    const owner = content.owner as string;
+-    const writers = (content.writers as string[]) || [];
+-    const readers = (content.readers as string[]) || [];
+-    const head = content.head;
+-    const sealedRmkBlobId = content.sealed_rmk_blob_id;
+-    const createdAtMs = Number(content.created_at_ms) || 0;
+-    
+-    // Convert head from Move vector<u8> to hex string
+-    // Sui returns vector<u8> as either:
+-    // 1. Direct array of numbers: [28, 169, 7, ...]
+-    // 2. Object with fields.data: { fields: { data: [28, 169, 7, ...] } }
+-    let headCommitId: string | null = null;
+-    console.log(`[SuiChainService] Raw head field:`, JSON.stringify(head, null, 2));
+-    console.log(`[SuiChainService] Head type: ${typeof head}, isArray: ${Array.isArray(head)}, length: ${Array.isArray(head) ? head.length : 'N/A'}`);
+-    
+-    let headBytes: Uint8Array | null = null;
+-    
+-    // Try to parse head in multiple formats
+-    if (Array.isArray(head) && head.length > 0) {
+-      // Direct array format: [28, 169, 7, ...]
+-      console.log(`[SuiChainService] Parsing head as direct array (${head.length} elements)`);
+-      headBytes = Uint8Array.from(head);
+-    } else if (head && typeof head === 'object' && head.fields?.data && Array.isArray(head.fields.data) && head.fields.data.length > 0) {
+-      // Object with fields.data format: { fields: { data: [28, 169, 7, ...] } }
+-      console.log(`[SuiChainService] Parsing head as object with fields.data (${head.fields.data.length} elements)`);
+-      headBytes = Uint8Array.from(head.fields.data);
+-    } else if (typeof head === 'string' && head.length > 0) {
+-      // String format (shouldn't happen, but just in case)
+-      console.log(`[SuiChainService] Head is a string, trying to parse as hex`);
+-      try {
+-        headBytes = Buffer.from(head, 'hex');
+-      } catch (e) {
+-        console.warn(`[SuiChainService] Failed to parse head as hex string: ${e}`);
+-      }
+-    } else if (head && typeof head === 'object' && !Array.isArray(head)) {
+-      // Try to find data in various possible locations
+-      console.log(`[SuiChainService] Head is an object, inspecting structure:`, Object.keys(head));
+-      if (head.data && Array.isArray(head.data)) {
+-        console.log(`[SuiChainService] Found head.data array (${head.data.length} elements)`);
+-        headBytes = Uint8Array.from(head.data);
+-      } else if (head.bytes && Array.isArray(head.bytes)) {
+-        console.log(`[SuiChainService] Found head.bytes array (${head.bytes.length} elements)`);
+-        headBytes = Uint8Array.from(head.bytes);
+-      }
+-    }
+-    
+-    if (!headBytes) {
+-      console.log(`[SuiChainService] ❌ Head format not recognized. Type: ${typeof head}, isArray: ${Array.isArray(head)}, value: ${JSON.stringify(head).substring(0, 200)}`);
+-    }
+-    
+-    if (headBytes && headBytes.length > 0) {
+-      headCommitId = Buffer.from(headBytes).toString('hex');
+-      console.log(`[SuiChainService] ✅ Head parsed successfully: ${headBytes.length} bytes, hex: ${headCommitId.substring(0, 40)}...`);
+-    } else {
+-      console.log(`[SuiChainService] ❌ Head is empty or null (headBytes: ${headBytes ? headBytes.length : 'null'})`);
+-    }
+-    
+-    // Convert sealedRmkBlobId from Move vector<u8> to string
+-    // Sui returns vector<u8> as either direct array or object with fields.data
+-    let sealedRmkBlobIdStr = '';
+-    let blobIdBytes: Uint8Array | null = null;
+-    if (Array.isArray(sealedRmkBlobId) && sealedRmkBlobId.length > 0) {
+-      blobIdBytes = Uint8Array.from(sealedRmkBlobId);
+-    } else if (sealedRmkBlobId?.fields?.data && Array.isArray(sealedRmkBlobId.fields.data) && sealedRmkBlobId.fields.data.length > 0) {
+-      blobIdBytes = Uint8Array.from(sealedRmkBlobId.fields.data);
+-    }
+-    if (blobIdBytes && blobIdBytes.length > 0) {
+-      sealedRmkBlobIdStr = Buffer.from(blobIdBytes).toString('utf-8');
+-    }
+-    
+-    // Parse deleted flag (bool)
+-    const deleted = content.deleted === true || content.deleted === 1;
+-    
+-    return {
+-      owner,
+-      writers,
+-      readers,
+-      headCommitId,
+-      sealedRmkBlobId: sealedRmkBlobIdStr,
+-      createdAtMs,
+-      deleted, // Include deleted flag
+-    };
+-  }
+-
+-  async getCommitInfo(commitObjectId: string): Promise<CommitInfo> {
+-    console.log(`[SuiChainService] Getting commit info: ${commitObjectId}`);
+-    
+-    const obj = await this.client.getObject({
+-      id: commitObjectId,
+-      options: {
+-        showContent: true,
+-        showType: true,
+-      },
+-    });
+-    
+-    if (!obj.data || obj.data.content?.dataType !== 'moveObject') {
+-      throw new Error(`Commit object not found: ${commitObjectId}`);
+-    }
+-    
+-    const content = obj.data.content.fields as any;
+-    
+-    // Parse commit fields
+-    const repoId = content.repo_id as string;
+-    const parent = content.parent as { type: string; fields?: { data?: string[] } };
+-    const manifestBlobId = content.manifest_blob_id as { type: string; fields?: { data?: string[] } };
+-    const merkleRoot = content.merkle_root as { type: string; fields?: { data?: string[] } };
+-    const author = content.author as string;
+-    const timestampMs = Number(content.timestamp_ms) || 0;
+-    
+-    // Convert parent from Move vector<u8> to hex string
+-    let parentCommitId: string | null = null;
+-    if (parent?.fields?.data && parent.fields.data.length > 0) {
+-      const parentBytes = Uint8Array.from(parent.fields.data);
+-      parentCommitId = Buffer.from(parentBytes).toString('hex');
+-    }
+-    
+-    // Convert manifestBlobId from Move vector<u8> to string
+-    let manifestBlobIdStr = '';
+-    if (manifestBlobId?.fields?.data && manifestBlobId.fields.data.length > 0) {
+-      const blobIdBytes = Uint8Array.from(manifestBlobId.fields.data);
+-      manifestBlobIdStr = Buffer.from(blobIdBytes).toString('utf-8');
+-    }
+-    
+-    // Convert merkleRoot from Move vector<u8> to hex string
+-    let merkleRootStr = '';
+-    if (merkleRoot?.fields?.data && merkleRoot.fields.data.length > 0) {
+-      const rootBytes = Uint8Array.from(merkleRoot.fields.data);
+-      merkleRootStr = Buffer.from(rootBytes).toString('hex');
+-    }
+-    
+-    return {
+-      commitObjectId,
+-      repoId,
+-      parentCommitId,
+-      manifestBlobId: manifestBlobIdStr,
+-      merkleRoot: merkleRootStr,
+-      author,
+-      timestampMs,
+-    };
+-  }
+-
++    
++    this.network = (process.env.SUI_NETWORK || 'testnet') as SuiNetwork;
++    this.node = new SuiNode(this.network);
++    this.packageId = process.env.SUI_PACKAGE_ID || '0x0';
++    
++    if (this.packageId === '0x0') {
++      console.warn('[SuiChainService] WARNING: SUI_PACKAGE_ID not set in .env');
++      console.warn('[SuiChainService] Current working directory:', process.cwd());
++      console.warn('[SuiChainService] Please set SUI_PACKAGE_ID in Backend/.env (see .env.example)');
++      console.warn('[SuiChainService] Available env vars:', Object.keys(process.env).filter(k => k.includes('SUI')));
++    }
++    
++    console.log(`[SuiChainService] Initialized with package: ${this.packageId} on ${this.network}`);
++  }
++
++  private call(name: string, args: MoveCall['arguments']): MoveCall {
++    return { kind: 'moveCall', target: `${this.packageId}::repository::${name}`, arguments: args };
++  }
++
++  /**
++   * Check that the call would succeed, then return it for the frontend.
++   * The wallet rebuilds the transaction from this JSON and signs it.
++   */
++  private async prepare(call: MoveCall, signerAddress: string): Promise<PrepareTransactionResult> {
++    if (this.packageId === '0x0') {
++      throw new Error('SUI_PACKAGE_ID is not set or invalid. Please set SUI_PACKAGE_ID in Backend/.env');
++    }
++    console.log(`[SuiChainService] Checking ${call.target} for ${signerAddress}`);
++    try {
++      await this.node.check(call, signerAddress);
++    } catch (error: any) {
++      if (isForkAbort(error)) throw new CommitConflictError();
++      throw new Error(`Failed to build transaction: ${error.message}`);
++    }
++    return { transactionBytes: Buffer.from(JSON.stringify(call), 'utf-8').toString('base64') };
++  }
++
++  /**
++   * Prepare transaction to create a repository
++   * Returns transaction bytes for frontend signing
++   */
++  async prepareCreateRepo(params: CreateRepoParams): Promise<PrepareTransactionResult> {
++    if (!params.ownerAddress || !params.ownerAddress.startsWith('0x')) {
++      throw new Error(`Invalid owner address: ${params.ownerAddress}`);
++    }
++    if (!params.sealedRmkBlobId) {
++      throw new Error(`Invalid sealed RMK blob ID: ${params.sealedRmkBlobId}`);
++    }
++    const initialWriters = (params.initialWriters || []).filter(addr =>
++      addr && addr.startsWith('0x') && addr.length >= 10
++    );
++    const call = this.call('create_repo', [
++      { kind: 'address', value: params.ownerAddress },
++      { kind: 'vector<u8>', value: Array.from(Buffer.from(params.sealedRmkBlobId, 'utf-8')) },
++      { kind: 'vector<address>', value: initialWriters },
++    ]);
++    return this.prepare(call, params.ownerAddress);
++  }
++
++  /**
++   * Execute signed create_repo transaction
++   */
++  async executeCreateRepo(params: ExecuteTransactionParams): Promise<CreateRepoResult> {
++    const { digest, created } = await this.node.execute(params.transactionBytes, params.signature);
++    const repository = created.find(object => object.type.endsWith('::repository::Repository'));
++    if (!repository) {
++      throw new Error('Failed to create Repository object on Sui');
++    }
++    console.log(`[SuiChainService] ✅ Repository created: ${repository.id}`);
++    console.log(`[SuiChainService] Transaction: ${this.getSuiscanUrl('tx', digest)}`);
++    return { repoObjectId: repository.id, transactionHash: digest };
++  }
++
++  /**
++   * Prepare transaction to push a commit
++   * Returns transaction bytes for frontend signing
++   */
++  async preparePushCommit(params: Omit<PushCommitParams, 'signature' | 'publicKey'>): Promise<PrepareTransactionResult> {
++    // The parent is the head the manifest was built on. Never replace it with a newer head:
++    // the fork check in push_commit only protects commits whose parent is the one the author saw.
++    console.log(`[SuiChainService] Parent: ${params.parentCommitId || 'none (first commit)'}`);
++    const parent = Buffer.from((params.parentCommitId ?? '').replace(/^0x/, ''), 'hex');
++    const call = this.call('push_commit', [
++      { kind: 'object', value: params.repoObjectId },
++      { kind: 'vector<u8>', value: Array.from(parent) },
++      { kind: 'vector<u8>', value: Array.from(Buffer.from(params.manifestBlobId, 'utf-8')) },
++      { kind: 'vector<u8>', value: Array.from(Buffer.from(params.merkleRoot, 'hex')) },
++    ]);
++    return this.prepare(call, params.signerAddress);
++  }
++
++  /**
++   * Execute signed push_commit transaction
++   */
++  async executePushCommit(params: ExecuteTransactionParams & { repoObjectId: string; parentCommitId: string | null; manifestBlobId: string; merkleRoot: string }): Promise<PushCommitResult> {
++    const { digest, created } = await this.node.execute(params.transactionBytes, params.signature).catch(error => {
++      if (isForkAbort(error)) throw new CommitConflictError();
++      throw new Error(`push_commit failed: ${error.message}`);
++    });
++    const commit = created.find(object => object.type.endsWith('::repository::Commit'));
++    if (!commit) {
++      throw new Error('Failed to create Commit object on Sui');
++    }
++    console.log(`[SuiChainService] ✅ Commit created: ${commit.id}`);
++    console.log(`[SuiChainService] Transaction: ${this.getSuiscanUrl('tx', digest)}`);
++    return { commitObjectId: commit.id, transactionHash: digest };
++  }
++
++  // TODO: these four need a service account that signs, or a prepare/execute pair like the ones above.
++
++  async createRepo(_params: CreateRepoParams): Promise<CreateRepoResult> {
++    throw new Error('Transaction signing not yet implemented. Use prepareCreateRepo and the frontend wallet.');
++  }
++
++  async pushCommit(_params: PushCommitParams): Promise<PushCommitResult> {
++    throw new Error('Transaction signing not yet implemented. Use preparePushCommit and the frontend wallet.');
++  }
++
++  async grantReader(_params: GrantRoleParams): Promise<void> {
++    throw new Error('Transaction signing not yet implemented. Use frontend wallet signing.');
++  }
++
++  async grantWriter(_params: GrantRoleParams): Promise<void> {
++    throw new Error('Transaction signing not yet implemented. Use frontend wallet signing.');
++  }
++
++  async getRepositoryInfo(repoObjectId: string): Promise<RepositoryInfo> {
++    const repository = await this.node.readObject(repoObjectId, 'repository::Repository', Repository);
++    if (!repository) {
++      throw new Error(`Repository object not found: ${repoObjectId}`);
++    }
++    return {
++      owner: repository.owner,
++      writers: repository.writers,
++      readers: repository.readers,
++      headCommitId: hexOrNull(repository.head),
++      sealedRmkBlobId: text(repository.sealed_rmk_blob_id),
++      createdAtMs: Number(repository.created_at_ms),
++      deleted: repository.deleted,
++    };
++  }
++
++  async getCommitInfo(commitObjectId: string): Promise<CommitInfo> {
++    const commit = await this.node.readObject(commitObjectId, 'repository::Commit', Commit);
++    if (!commit) {
++      throw new Error(`Commit object not found: ${commitObjectId}`);
++    }
++    return {
++      commitObjectId,
++      repoId: commit.repo_id,
++      parentCommitId: hexOrNull(commit.parent),
++      manifestBlobId: text(commit.manifest_blob_id),
++      merkleRoot: Buffer.from(commit.merkle_root).toString('hex'),
++      author: commit.author,
++      timestampMs: Number(commit.timestamp_ms),
++    };
++  }
++
+   /**
+    * Get all commits for a repository
+    * For now, returns empty array - commits are retrieved from cache
+@@ -677,194 +244,46 @@ export class SuiChainService implements ISuiChainService {
+     console.log(`[SuiChainService] Head commit ID: ${repoInfo.headCommitId || 'null (empty - first commit)'}`);
+     return repoInfo.headCommitId;
+   }
+-
+-  async isReader(repoObjectId: string, address: string): Promise<boolean> {
+-    console.log(`[SuiChainService] Checking if ${address} is reader of repo: ${repoObjectId}`);
+-    
+-    // Use Move view function via devInspectTransactionBlock
+-    const tx = new Transaction();
+-    
+-    tx.moveCall({
+-      target: `${this.packageId}::repository::is_reader`,
+-      arguments: [
+-        tx.object(repoObjectId),
+-        tx.pure.address(address), // Address type
+-      ],
+-    });
+-    
+-    // Use devInspect for view functions (read-only)
+-    const result = await this.client.devInspectTransactionBlock({
+-      transactionBlock: tx,
+-      sender: address, // Use the address we're checking
+-    });
+-    
+-    // Parse the return value
+-    if (result.results && result.results[0]?.returnValues) {
+-      const returnValue = result.results[0].returnValues[0];
+-      // Decode bool from BCS - returnValue[1] is the bytes (Uint8Array or base64 string)
+-      const returnBytes = returnValue[1] as unknown;
+-      const bytes = returnBytes instanceof Uint8Array 
+-        ? returnBytes 
+-        : Uint8Array.from(Buffer.from(returnBytes as string, 'base64'));
+-      // BCS bool is 1 byte: 0x00 = false, 0x01 = true
+-      return bytes[0] === 1;
+-    }
+-    
+-    return false;
+-  }
+-
+-  async isWriter(repoObjectId: string, address: string): Promise<boolean> {
+-    console.log(`[SuiChainService] Checking if ${address} is writer of repo: ${repoObjectId}`);
+-    
+-    // Use Move view function via devInspectTransactionBlock
+-    const tx = new Transaction();
+-    
+-    tx.moveCall({
+-      target: `${this.packageId}::repository::is_writer`,
+-      arguments: [
+-        tx.object(repoObjectId),
+-        tx.pure.address(address), // Address type
+-      ],
+-    });
+-    
+-    // Use devInspect for view functions (read-only)
+-    const result = await this.client.devInspectTransactionBlock({
+-      transactionBlock: tx,
+-      sender: address, // Use the address we're checking
+-    });
+-    
+-    // Parse the return value
+-    if (result.results && result.results[0]?.returnValues) {
+-      const returnValue = result.results[0].returnValues[0];
+-      // Decode bool from BCS - returnValue[1] is the bytes (Uint8Array or base64 string)
+-      const returnBytes = returnValue[1] as unknown;
+-      const bytes = returnBytes instanceof Uint8Array 
+-        ? returnBytes 
+-        : Uint8Array.from(Buffer.from(returnBytes as string, 'base64'));
+-      // BCS bool is 1 byte: 0x00 = false, 0x01 = true
+-      return bytes[0] === 1;
+-    }
+-    
+-    return false;
+-  }
+-
+-  /**
+-   * Prepare transaction to delete a repository (soft delete)
+-   * Returns transaction bytes for frontend signing
+-   */
+-  async prepareDeleteRepo(params: { repoObjectId: string; signerAddress: string }): Promise<PrepareTransactionResult> {
+-    try {
+-      console.log(`[SuiChainService] Preparing delete_repo transaction for repo: ${params.repoObjectId}`);
+-      
+-      // First, verify the repository exists and is accessible
+-      try {
+-        const repoInfo = await this.getRepositoryInfo(params.repoObjectId);
+-        console.log(`[SuiChainService] Repository found: owner=${repoInfo.owner}, deleted=${repoInfo.deleted}`);
+-        
+-        // Check if already deleted
+-        if (repoInfo.deleted) {
+-          throw new Error('Repository is already deleted');
+-        }
+-        
+-        // Check if signer is the owner
+-        if (repoInfo.owner !== params.signerAddress) {
+-          throw new Error(`Only the repository owner (${repoInfo.owner}) can delete it`);
+-        }
+-      } catch (verifyError: any) {
+-        console.error(`[SuiChainService] ❌ Failed to verify repository:`, verifyError);
+-        throw new Error(`Repository verification failed: ${verifyError.message}`);
+-      }
+-      
+-      const tx = new Transaction();
+-      const target = `${this.packageId}::repository::delete_repo`;
+-      
+-      tx.moveCall({
+-        target,
+-        arguments: [
+-          tx.object(params.repoObjectId), // Repository object
+-        ],
+-      });
+-      
+-      // Use devInspect for validation instead of build() to avoid TypeMismatch errors
+-      console.log(`[SuiChainService] Validating delete_repo transaction with devInspect...`);
+-      try {
+-        const validationTx = new Transaction();
+-        validationTx.moveCall({
+-          target,
+-          arguments: [
+-            validationTx.object(params.repoObjectId),
+-          ],
+-        });
+-        validationTx.setSender(params.signerAddress);
+-        
+-        await this.client.devInspectTransactionBlock({
+-          sender: params.signerAddress,
+-          transactionBlock: validationTx,
+-        });
+-        console.log(`[SuiChainService] ✅ Delete_repo transaction validated successfully`);
+-      } catch (validateError: any) {
+-        console.warn(`[SuiChainService] ⚠️ Validation warning (non-blocking):`, validateError.message);
+-        // Continue anyway - validation will happen when wallet signs
+-      }
+-      
+-      // Serialize transaction parameters in a custom format
+-      console.log(`[SuiChainService] Serializing delete_repo transaction parameters...`);
+-      const txParams = {
+-        kind: 'moveCall',
+-        target: target,
+-        arguments: [
+-          {
+-            kind: 'object',
+-            value: params.repoObjectId,
+-          },
+-        ],
+-      };
+-      const txJsonString = JSON.stringify(txParams);
+-      const txBytesBase64 = Buffer.from(txJsonString, 'utf-8').toString('base64');
+-      
+-      console.log(`[SuiChainService] ✅ Delete_repo transaction prepared`);
+-      
+-      return {
+-        transactionBytes: txBytesBase64,
+-      };
+-    } catch (error: any) {
+-      console.error(`[SuiChainService] ❌ Error in prepareDeleteRepo:`, error);
+-      throw error;
+-    }
+-  }
+-
+-  /**
+-   * Execute signed delete_repo transaction
+-   */
+-  async executeDeleteRepo(params: ExecuteTransactionParams & { repoObjectId: string }): Promise<{ transactionHash: string }> {
+-    try {
+-      console.log(`[SuiChainService] Executing signed delete_repo transaction`);
+-      console.log(`[SuiChainService] Repo: ${params.repoObjectId}`);
+-      console.log(`[SuiChainService] Signer: ${params.signerAddress}`);
+-      
+-      const signedTxBytes = Buffer.from(params.transactionBytes, 'base64');
+-      
+-      const result = await this.client.executeTransactionBlock({
+-        transactionBlock: signedTxBytes,
+-        signature: params.signature,
+-        options: {
+-          showEffects: true,
+-          showObjectChanges: true,
+-        },
+-      });
+-      
+-      const transactionHash = result.digest;
+-      
+-      console.log(`[SuiChainService] ✅ Repository soft deleted`);
+-      console.log(`[SuiChainService] Transaction: ${this.getSuiscanUrl('tx', transactionHash)}`);
+-      
+-      return {
+-        transactionHash,
+-      };
+-    } catch (error: any) {
+-      console.error(`[SuiChainService] ❌ Error executing delete_repo transaction:`, error);
+-      throw error;
+-    }
+-  }
+-}
+-
++
++  /** Ask the contract. A bool is one BCS byte. */
++  private async ask(name: 'is_reader' | 'is_writer', repoObjectId: string, address: string): Promise<boolean> {
++    const call = this.call(name, [
++      { kind: 'object', value: repoObjectId },
++      { kind: 'address', value: address },
++    ]);
++    return bcs.bool().parse(await this.node.view(call, address));
++  }
++
++  async isReader(repoObjectId: string, address: string): Promise<boolean> {
++    return this.ask('is_reader', repoObjectId, address);
++  }
++
++  async isWriter(repoObjectId: string, address: string): Promise<boolean> {
++    return this.ask('is_writer', repoObjectId, address);
++  }
++
++  /**
++   * Prepare transaction to delete a repository (soft delete)
++   * Returns transaction bytes for frontend signing
++   */
++  async prepareDeleteRepo(params: { repoObjectId: string; signerAddress: string }): Promise<PrepareTransactionResult> {
++    const { owner, deleted } = await this.getRepositoryInfo(params.repoObjectId);
++    if (deleted) {
++      throw new Error('Repository is already deleted');
++    }
++    if (owner !== params.signerAddress) {
++      throw new Error(`Only the repository owner (${owner}) can delete it`);
++    }
++    return this.prepare(this.call('delete_repo', [{ kind: 'object', value: params.repoObjectId }]), params.signerAddress);
++  }
++
++  /**
++   * Execute signed delete_repo transaction
++   */
++  async executeDeleteRepo(params: ExecuteTransactionParams & { repoObjectId: string }): Promise<{ transactionHash: string }> {
++    const { digest } = await this.node.execute(params.transactionBytes, params.signature);
++    console.log(`[SuiChainService] ✅ Repository soft deleted`);
++    console.log(`[SuiChainService] Transaction: ${this.getSuiscanUrl('tx', digest)}`);
++    return { transactionHash: digest };
++  }
++}
+diff --git a/Backend/src/infrastructure/blockchain/SuiNode.test.ts b/Backend/src/infrastructure/blockchain/SuiNode.test.ts
+new file mode 100644
+index 0000000..1239801
+--- /dev/null
++++ b/Backend/src/infrastructure/blockchain/SuiNode.test.ts
+@@ -0,0 +1,128 @@
++import { SuiChainService } from './SuiChainService';
++import { CloneUseCase } from '../../application/usecases/CloneUseCase';
++
++/** The gRPC services of a node, answering in the format recorded from sui-node 1.86.1. */
++const succeeded = { effects: { status: { success: true }, changedObjects: [] } };
++const aborted = (functionName: string, abortCode: bigint) => ({
++  effects: {
++    status: {
++      success: false,
++      error: {
++        description: `MoveAbort in ${functionName}`,
++        errorDetails: { oneofKind: 'abort', abort: { abortCode, location: { functionName } } },
++      },
++    },
++    changedObjects: [],
++  },
++});
++
++function chainOn(services: { simulate?: (request: any) => any; execute?: () => any; read?: () => any; recorded?: () => any }) {
++  const chain = new SuiChainService();
++  const reply = (answer?: (request: any) => any) => async (request: any) => ({ response: answer!(request) });
++  (chain as any).packageId = '0x1';
++  (chain as any).node.client = {
++    transactionExecutionService: { simulateTransaction: reply(services.simulate), executeTransaction: reply(services.execute) },
++    ledgerService: { getObject: reply(services.read), getTransaction: reply(services.recorded ?? (() => ({}))) },
++  };
++  return chain;
++}
++
++const REPO = '0x' + 'aa'.repeat(32);
++const SOMEONE = '0x' + '01'.repeat(32);
++const push = { repoObjectId: REPO, parentCommitId: null, manifestBlobId: 'm', merkleRoot: 'ab', signerAddress: SOMEONE };
++const signed = { ...push, transactionBytes: 'AA==', signature: 'AA==', publicKey: '' };
++
++/** Answers is_reader and is_writer: one BCS byte, with its type beside it. */
++const permissions = (answers: Record<string, boolean>) =>
++  chainOn({
++    simulate: ({ transaction }) => {
++      const name = transaction.kind.data.programmableTransaction.commands[0].command.moveCall.function;
++      return {
++        transaction: succeeded,
++        commandOutputs: [{ returnValues: [{ value: { name: 'bool', value: Uint8Array.from([answers[name] ? 1 : 0]) } }] }],
++      };
++    },
++  });
++
++beforeAll(() => {
++  for (const method of ['log', 'warn'] as const) jest.spyOn(console, method).mockImplementation(() => undefined);
++});
++afterAll(() => jest.restoreAllMocks());
++
++describe('permissions', () => {
++  it.each([true, false])('reads the answer of the contract: %s', async answer => {
++    const chain = permissions({ is_reader: answer, is_writer: answer });
++    expect(await chain.isReader(REPO, SOMEONE)).toBe(answer);
++    expect(await chain.isWriter(REPO, SOMEONE)).toBe(answer);
++  });
++
++  it('never takes a missing answer for a yes', async () => {
++    const chain = chainOn({ simulate: () => ({ transaction: succeeded, commandOutputs: [] }) });
++    await expect(chain.isWriter(REPO, SOMEONE)).rejects.toThrow('returned nothing');
++  });
++
++  it.each([
++    ['a writer', { is_reader: false, is_writer: true }, 'Repository has no commits'],
++    ['a reader', { is_reader: true, is_writer: false }, 'Repository has no commits'],
++    ['a stranger', { is_reader: false, is_writer: false }, 'not authorized'],
++  ])('clone by %s', async (_who, answers, outcome) => {
++    const chain = permissions(answers);
++    chain.getRepositoryInfo = async () => ({ owner: '', writers: [], readers: [], headCommitId: null }) as any;
++    const clone = new CloneUseCase({} as any, chain, {} as any, {} as any);
++    await expect(clone.execute({ repoObjectId: REPO, callerAddress: SOMEONE })).rejects.toThrow(outcome);
++  });
++});
++
++describe('refusals', () => {
++  it('reports a stale parent as a 409, before and after signing', async () => {
++    const chain = chainOn({
++      simulate: () => ({ transaction: aborted('push_commit', 2n) }),
++      execute: () => ({ transaction: aborted('push_commit', 2n) }),
++    });
++    await expect(chain.preparePushCommit(push)).rejects.toMatchObject({ statusCode: 409 });
++    await expect(chain.executePushCommit(signed)).rejects.toMatchObject({ statusCode: 409 });
++  });
++
++  it.each([
++    ['not a writer', aborted('push_commit', 1n)],
++    ['code 2 of another function', aborted('other', 2n)],
++  ])('does not call it a conflict: %s', async (_name, transaction) => {
++    const chain = chainOn({ execute: () => ({ transaction }) });
++    await expect(chain.executePushCommit(signed)).rejects.toThrow(/^push_commit failed: MoveAbort/);
++  });
++
++  it('does not report a failed deletion as done', async () => {
++    const chain = chainOn({ execute: () => ({ transaction: aborted('delete_repo', 0n) }) });
++    await expect(chain.executeDeleteRepo(signed)).rejects.toThrow('MoveAbort in delete_repo');
++  });
++
++  it('returns a commit only once the node shows it', async () => {
++    let looks = 0;
++    const chain = chainOn({
++      execute: () => ({
++        transaction: {
++          digest: 'tx',
++          effects: { status: { success: true }, changedObjects: [{ idOperation: 2, objectId: '0xc', objectType: '0x1::repository::Commit' }] },
++        },
++      }),
++      recorded: () => {
++        if (++looks < 3) throw Object.assign(new Error('not found'), { code: 'NOT_FOUND' });
++        return {};
++      },
++    });
++    expect(await chain.executePushCommit(signed)).toEqual({ commitObjectId: '0xc', transactionHash: 'tx' });
++    expect(looks).toBe(3);
++  });
++
++  it('makes the messages of the node readable', async () => {
++    const chain = chainOn({ simulate: () => { throw new Error('Balance%20too%20low'); } });
++    await expect(chain.preparePushCommit(push)).rejects.toThrow('Failed to build transaction: Balance too low');
++  });
++
++  it('says when an object is missing or is not a repository', async () => {
++    const missing = chainOn({ read: () => { throw Object.assign(new Error('gone'), { code: 'NOT_FOUND' }); } });
++    await expect(missing.getRepositoryInfo(REPO)).rejects.toThrow('Repository object not found');
++    const coin = chainOn({ read: () => ({ object: { objectType: '0x2::coin::Coin', contents: { value: new Uint8Array(40) } } }) });
++    await expect(coin.getRepositoryInfo(REPO)).rejects.toThrow('Repository object not found');
++  });
++});
+diff --git a/Backend/src/infrastructure/blockchain/SuiNode.ts b/Backend/src/infrastructure/blockchain/SuiNode.ts
+new file mode 100644
+index 0000000..276c378
+--- /dev/null
++++ b/Backend/src/infrastructure/blockchain/SuiNode.ts
+@@ -0,0 +1,194 @@
++import { bcs, BcsType } from '@mysten/sui/bcs';
++import { getFullnodeUrl } from '@mysten/sui/client';
++import { SuiGrpcClient } from '@mysten/sui/grpc';
++import { normalizeSuiObjectId } from '@mysten/sui/utils';
++
++export type SuiNetwork = 'testnet' | 'mainnet' | 'devnet' | 'localnet';
++
++/** A call to one Move function. Also the JSON that the frontend rebuilds and signs. */
++export interface MoveCall {
++  kind: 'moveCall';
++  target: string; // package::module::function
++  arguments: Array<
++    | { kind: 'object' | 'address'; value: string }
++    | { kind: 'vector<u8>'; value: number[] }
++    | { kind: 'vector<address>'; value: string[] }
++  >;
++}
++
++/** A transaction that ran and failed, or would fail. */
++export class SuiExecutionError extends Error {
++  constructor(
++    message: string,
++    readonly abort?: { function?: string; code: number }
++  ) {
++    super(message);
++    this.name = 'SuiExecutionError';
++  }
++}
++
++// Values of the gRPC enums, which the SDK does not export
++const PROGRAMMABLE_TRANSACTION = 1;
++const PURE_INPUT = 1;
++const INPUT_ARGUMENT = 2;
++const CHECKS_DISABLED = 1;
++const CREATED = 2;
++
++const encode = (arg: Exclude<MoveCall['arguments'][number], { kind: 'object' }>): Uint8Array => {
++  switch (arg.kind) {
++    case 'vector<u8>':
++      return bcs.vector(bcs.u8()).serialize(arg.value).toBytes();
++    case 'vector<address>':
++      return bcs.vector(bcs.Address).serialize(arg.value).toBytes();
++    default:
++      return bcs.Address.serialize(arg.value as string).toBytes();
++  }
++};
++
++type SimulateRequest = Parameters<SuiGrpcClient['transactionExecutionService']['simulateTransaction']>[0];
++
++/** The node fills in what is left out: object versions, gas price, budget and coins. */
++function unresolved(call: MoveCall, sender: string): SimulateRequest['transaction'] {
++  const [packageId, module, name] = call.target.split('::');
++  return {
++    sender,
++    kind: {
++      kind: PROGRAMMABLE_TRANSACTION,
++      data: {
++        oneofKind: 'programmableTransaction',
++        programmableTransaction: {
++          inputs: call.arguments.map(arg =>
++            arg.kind === 'object'
++              ? { objectId: normalizeSuiObjectId(arg.value) }
++              : { kind: PURE_INPUT, pure: encode(arg as Parameters<typeof encode>[0]) }
++          ),
++          commands: [
++            {
++              command: {
++                oneofKind: 'moveCall',
++                moveCall: {
++                  package: packageId,
++                  module,
++                  function: name,
++                  typeArguments: [],
++                  arguments: call.arguments.map((_, input) => ({ kind: INPUT_ARGUMENT, input })),
++                },
++              },
++            },
++          ],
++        },
++      },
++    },
++  };
++}
++
++type Executed = NonNullable<
++  Awaited<ReturnType<SuiGrpcClient['ledgerService']['getTransaction']>>['response']['transaction']
++>;
++
++function assertSucceeded(transaction?: Executed): asserts transaction is Executed {
++  const status = transaction?.effects?.status;
++  if (status?.success) return;
++  const details = status?.error?.errorDetails;
++  throw new SuiExecutionError(
++    status?.error?.description ?? 'The node returned no transaction status',
++    details?.oneofKind === 'abort'
++      ? { function: details.abort.location?.functionName, code: Number(details.abort.abortCode) }
++      : undefined
++  );
++}
++
++/** gRPC sends error messages percent-encoded, and the SDK leaves them that way */
++function readable(error: any): never {
++  try {
++    error.message = decodeURIComponent(error.message);
++  } catch {
++    // Not encoded after all
++  }
++  throw error;
++}
++
++/** What SIRIUS needs from a Sui full node, over gRPC. Public nodes no longer answer JSON-RPC. */
++export class SuiNode {
++  private readonly client: SuiGrpcClient;
++
++  constructor(network: SuiNetwork, url: string = process.env.SUI_RPC_URL || getFullnodeUrl(network)) {
++    this.client = new SuiGrpcClient({ network, baseUrl: url });
++  }
++
++  /** Content of a Move object whose type ends with typeName, or null if there is none. */
++  async readObject<T>(id: string, typeName: string, layout: BcsType<T, any>): Promise<T | null> {
++    try {
++      const { response } = await this.client.ledgerService.getObject({
++        objectId: normalizeSuiObjectId(id),
++        readMask: { paths: ['object_type', 'contents'] },
++      });
++      const bytes = response.object?.contents?.value;
++      return bytes && response.object?.objectType?.endsWith(`::${typeName}`) ? layout.parse(bytes) : null;
++    } catch (error: any) {
++      if (error.code === 'NOT_FOUND') return null;
++      return readable(error);
++    }
++  }
++
++  /** Runs the call without publishing it, with every check and the sender's coins. Throws if it would fail. */
++  async check(call: MoveCall, sender: string): Promise<void> {
++    const { response } = await this.client.transactionExecutionService.simulateTransaction({
++      transaction: unresolved(call, sender),
++      doGasSelection: true,
++      readMask: { paths: ['transaction.effects.status'] },
++    }).then(call => call, readable);
++    assertSucceeded(response.transaction);
++  }
++
++  /** First value returned by a read-only function, as BCS bytes. The sender needs no coins. */
++  async view(call: MoveCall, sender: string): Promise<Uint8Array> {
++    const { response } = await this.client.transactionExecutionService.simulateTransaction({
++      transaction: unresolved(call, sender),
++      checks: CHECKS_DISABLED,
++      readMask: { paths: ['transaction.effects.status', 'command_outputs'] },
++    }).then(call => call, readable);
++    assertSucceeded(response.transaction);
++    const bytes = response.commandOutputs[0]?.returnValues[0]?.value?.value;
++    if (!bytes) throw new Error(`${call.target} returned nothing`);
++    return bytes;
++  }
++
++  /**
++   * The network confirms a transaction before this node shows its effects.
++   * Reading in between returns the old head, and a commit built on it is refused.
++   * The transaction is already final, so a slow node must not turn it into an error.
++   */
++  private async untilReadable(digest: string, timeoutMs = 10_000): Promise<void> {
++    for (const end = Date.now() + timeoutMs; Date.now() < end; ) {
++      try {
++        await this.client.ledgerService.getTransaction({ digest, readMask: { paths: ['digest'] } });
++        return;
++      } catch {
++        await new Promise(resolve => setTimeout(resolve, 100));
++      }
++    }
++    console.warn(`[SuiNode] ${digest} is final but the node does not show it yet`);
++  }
++
++  /** Publishes a signed transaction and waits until its effects can be read. Throws if it ran and failed. */
++  async execute(
++    transactionBytes: string,
++    signature: string
++  ): Promise<{ digest: string; created: Array<{ id: string; type: string }> }> {
++    const { response } = await this.client.transactionExecutionService.executeTransaction({
++      transaction: { bcs: { value: Buffer.from(transactionBytes, 'base64') } },
++      signatures: [{ bcs: { value: Buffer.from(signature, 'base64') }, signature: { oneofKind: undefined } }],
++      readMask: { paths: ['digest', 'effects.status', 'effects.changed_objects'] },
++    }).then(call => call, readable);
++    const { transaction } = response;
++    await this.untilReadable(transaction!.digest!);
++    assertSucceeded(transaction);
++    return {
++      digest: transaction.digest!,
++      created: transaction
++        .effects!.changedObjects.filter(change => change.idOperation === CREATED)
++        .map(change => ({ id: change.objectId!, type: change.objectType ?? '' })),
++    };
++  }
++}
+diff --git a/Backend/src/infrastructure/repositories/LocalRepoIndexRepository.ts b/Backend/src/infrastructure/repositories/LocalRepoIndexRepository.ts
+index 83f90f2..f0ac315 100644
+--- a/Backend/src/infrastructure/repositories/LocalRepoIndexRepository.ts
++++ b/Backend/src/infrastructure/repositories/LocalRepoIndexRepository.ts
+@@ -133,6 +133,8 @@ export class LocalRepoIndexRepository implements ILocalRepoIndexRepository {
+         size: input.size,
+         mimeType: input.mimeType,
+         metadata: metadataStr,
++        baseCommitId: input.baseCommitId,
++        stagedBy: input.stagedBy.toLowerCase(),
+       },
+     });
+ 
+@@ -149,13 +151,18 @@ export class LocalRepoIndexRepository implements ILocalRepoIndexRepository {
+       size: entry.size,
+       mimeType: entry.mimeType || null,
+       metadata: entry.metadata ? JSON.parse(entry.metadata) : null,
++      baseCommitId: entry.baseCommitId,
++      stagedBy: entry.stagedBy,
+       createdAt: entry.createdAt,
+     };
+   }
+ 
+-  async getStagedEntries(repoObjectId: string): Promise<LocalManifestEntry[]> {
++  async getStagedEntries(repoObjectId: string, author?: string): Promise<LocalManifestEntry[]> {
+     const entries = await this.prisma.localManifestEntry.findMany({
+-      where: { repoObjectId },
++      where: {
++        repoObjectId,
++        ...(author && { OR: [{ stagedBy: author.toLowerCase() }, { stagedBy: null }] }),
++      },
+       orderBy: { createdAt: 'asc' },
+     });
+ 
+@@ -172,6 +179,8 @@ export class LocalRepoIndexRepository implements ILocalRepoIndexRepository {
+       size: entry.size,
+       mimeType: entry.mimeType || null,
+       metadata: entry.metadata ? JSON.parse(entry.metadata) : null,
++      baseCommitId: entry.baseCommitId,
++      stagedBy: entry.stagedBy,
+       createdAt: entry.createdAt,
+     }));
+   }
+diff --git a/README.md b/README.md
+index b7c1b68..6553b05 100644
+--- a/README.md
++++ b/README.md
+@@ -105,6 +105,7 @@ npm run api:dev
+ **Required Environment Variables:**
+ - `SUI_PACKAGE_ID`: Your published Move package ID
+ - `SUI_NETWORK`: `testnet` or `mainnet`
++- `SUI_RPC_URL` (optional): gRPC address of a Sui full node. Defaults to the public node of the network
+ - `WALRUS_NETWORK`: `testnet` or `mainnet`
+ - `PORT`: Backend server port (default: 3001)
+ - `ANTHROPIC_API_KEY`: For TEE verification
+@@ -165,6 +166,18 @@ pip install -r requirements.txt
+ 4. **Create Version**: Build manifest, calculate Merkle root, create Commit on Sui
+ 5. **View Versions**: Browse commit chain with SuiScan links
+ 
++## 🤝 Concurrent Commits
++
++- Each commit lists **every file** of the dataset: the files of its parent, updated with the author's staged files.
++- A staged file remembers the repository head at upload time. To protect an edit made from an older copy, send the `commitObjectId` returned by `/clone` as `baseCommitId` when uploading.
++- If someone else changed **the same file** since then, the commit is refused with `409` and the edit stays staged. Upload the file again after reviewing the current version to replace it.
++- If someone else changed **other files**, both edits are kept.
++- If the head moves while the wallet is signing, the contract refuses the commit (`E_FORK_DETECTED`, returned as `409`). Commit again.
++
++After pulling this change, run `npx prisma migrate dev` in `Backend/` to add the two staging columns. Files committed before this change cannot be decrypted by a clone, because their nonce was never saved in the manifest. Upload them again.
++
++Removing a file from a dataset is not supported yet.
++
+ ## 🔗 Links
+ 
+ - [Sui Documentation](https://docs.sui.io/)

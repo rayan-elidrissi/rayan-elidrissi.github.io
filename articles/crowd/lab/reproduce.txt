@@ -1,0 +1,10 @@
+# Reproduction
+
+
+    pip install numpy scipy matplotlib pandas scikit-learn torch opencv-python
+
+| Article | Command | Input |
+| --- | --- | --- |
+| crowd | `python crowd.py hungarian 0`, same for seeds 1 and 2 and for `nearest`, then `python crowd.py` | rendered images |
+
+Run from the lab directory. Results depend on hardware.

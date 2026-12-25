@@ -1,0 +1,11 @@
+# Reproduction
+
+
+    pip install numpy scipy matplotlib pandas scikit-learn torch opencv-python
+
+| Article | Command | Input |
+| --- | --- | --- |
+| pulsar | `python pulsar.py calibration`, `python pulsar.py joint`, `python pulsar.py cartesian`, then `python pulsar.py` | simulated |
+| pulsar, bending elbow | `python pulsar_bend.py 0.27`, `python pulsar_bend.py 0.33`, then `python pulsar_bend.py` | simulated |
+
+Run from the lab directory. Results depend on hardware.

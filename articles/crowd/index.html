@@ -1,0 +1,50 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>A crowd count can be right for the wrong reasons · Rayan El Idrissi</title><meta name="description" content="I trained a small point-based crowd counter and kept only the images where its count was right to within one person. Those images still contained nine localisation mistakes each. The model had missed some heads, invented as many others, and"><link rel="stylesheet" href="style.css?v=nav4"><link rel="stylesheet" href="studies.css"><link rel="stylesheet" href="figures.css"><script defer src="figures.js?v=2"></script><link rel="stylesheet" href="schematic.css"><script defer src="schematic.js?v=2"></script><script defer src="lab-data.js?v=2"></script><script defer src="lab-figures.js?v=2"></script><link rel="stylesheet" href="project-post.css?v=2"></head><body id="top"><nav aria-label="Index" class="www-index"><a href="../../#top" style="--icon:0%">Home</a><a href="../../#research" style="--icon:20%">Timeline</a><a href="../../#articles" style="--icon:40%" aria-current="true">Articles</a><a href="../../#elsewhere" style="--icon:80%">News</a></nav><article class="study project-post"><a class="back" href="../../#articles">← Articles</a>
+<main>
+<h1>A crowd count can be right for the wrong reasons</h1>
+<div class="meta">Rayan El Idrissi · Computer vision · P2PNet study · December 2026</div>
+<p class="kind">Research post · Controlled replication on synthetic crowds</p>
+<div class="sources"><a href="https://arxiv.org/abs/2107.12746">P2PNet paper</a><a href="lab/crowd.py">Code</a><a href="lab/results/crowd.json">Results</a><a href="https://github.com/rayan-elidrissi/point-based-crowd-counting">Project notes</a></div>
+<p class="opening">I trained a small point-based crowd counter and kept only the images where its count was right to within one person. Those images still contained nine localisation mistakes each. The model had missed some heads, invented as many others, and the errors cancelled. I came to this through P2PNet, a method that predicts one point per head. Its central idea, giving each person exactly one prediction, turns out to be worth far more than cleaning up duplicates afterwards.</p>
+<figure class="viz lab" data-lab="crowd"><a class="plate" href="assets/lab/crowd.svg"><img src="assets/lab/crowd.svg" alt="Scatter of localisation mistakes against counting error per image, and share of heads missed in sparse and dense regions."></a><figcaption><b>Fig. 01.</b> Left, each dot is one of 300 test images. A model whose count reflected its mistakes would lie on the grey line. Right, share of heads missed where people are far apart and where they are close together, with the range over three training seeds.</figcaption></figure>
+<h2>Results</h2>
+<table><thead><tr><th scope="col">Mean of 3 seeds, 52 people per image</th><th scope="col" class="n">Counting error</th><th scope="col" class="n">Mistakes per image</th><th scope="col" class="n">nAP</th><th scope="col" class="n">Missed, densest quarter</th></tr></thead><tbody>
+<tr><td>Nearest head gets credit</td><td class="n">21.9</td><td class="n">71.7</td><td class="n">0.23</td><td class="n">94%</td></tr>
+<tr><td>Nearest head, duplicates removed</td><td class="n">11.0</td><td class="n">22.4</td><td class="n">0.68</td><td class="n">61%</td></tr>
+<tr><td>One-to-one matching</td><td class="n">2.6</td><td class="n">11.7</td><td class="n">0.95</td><td class="n">27%</td></tr>
+<tr><td>One-to-one, duplicates removed</td><td class="n">2.6</td><td class="n">10.7</td><td class="n">0.94</td><td class="n">27%</td></tr></tbody></table>
+<p>A mistake is a missed head or a point with no head near it. The best model makes 11.7 of them and reports a counting error of 2.6. The count hides 78% of what went wrong.</p>
+<h2>What a count cannot see</h2>
+<p>Counting is usually scored by mean absolute error. With FN missed heads and FP false points in an image,</p>
+<p class="equation">counting error = |FP − FN| &nbsp;&nbsp;&nbsp; mistakes = FP + FN</p>
+<p>The first can be zero while the second is large. If the output is one number for an entire square, that may be acceptable. If it is used to find where a crowd is becoming dangerous, it is not. The model missed 4% of heads in the sparsest quarter and 27% in the densest. The missing people are in the places that matter.</p>
+<h2>Giving every point a job</h2>
+<p>The network looks at the image on a grid. Each of its 1,024 cells proposes one point and a score. Training has to decide which proposals are right. The simple rule rewards every proposal close to a head. Around one person, several cells qualify, and all of them learn to fire.</p>
+<p>P2PNet [1] uses the Hungarian algorithm to pick a single proposal for each head. The chosen set minimises the total cost over all pairs of proposal i and head j,</p>
+<p class="equation">cost(i, j) = τ ‖pᵢ − gⱼ‖ − sᵢ</p>
+<p>where s is the proposal’s score. Everything unmatched is trained as background, including a near duplicate. DETR [2] uses the same idea for boxes.</p>
+<figure id="figure" class="viz" data-fig="02" data-key="crowd"></figure>
+<h2>Could a cleanup step do the same?</h2>
+<p>The usual remedy for duplicates is non-maximum suppression. It keeps the best point and deletes its neighbours within a radius. Comparing against a model without it would have been unfair, so I tuned the radius and the score threshold on 100 validation images for both methods.</p>
+<p>It helps the simple rule a great deal, from 72 mistakes to 22. It cannot catch up. Suppression needs a radius, and in a dense crowd the distance between two people is as small as the distance between two duplicates. Any radius that removes the second also removes the first. That model still missed 61% of heads in the densest quarter.</p>
+<p>One-to-one matching learns the difference from the image. Adding suppression on top of it changed little.</p>
+<figure id="schematic"></figure>
+<h2>How the experiment works</h2>
+<p>I render crowds of 20 to 89 people with perspective, so that heads shrink and crowd together towards the back. Heads that are mostly hidden are removed from the labels. Each model sees 500 training images for 450 steps, with the same architecture, seeds and schedule. Only the assignment rule changes.</p>
+<pre><code>one_to_one: rows, cols = linear_sum_assignment(tau * dist - score)
+nearest:    rows = where(dist.min(1) &lt; 4 px)</code></pre>
+<p>A prediction counts as correct if it falls within half the average distance to the three nearest heads, following the normalised average precision (nAP) of the paper. Ten pixels are a small miss in the foreground and the wrong person in the back row.</p>
+<h2>Limitations</h2>
+<ul>
+<li>The images are synthetic, 128 pixels wide, with a network of seven layers. The numbers compare training rules. They are not comparable with published results on ShanghaiTech.</li>
+<li>Training is short. Longer training would lower all the errors and might narrow the gap.</li>
+<li>The threshold is tuned to minimise counting error, as a counting product would do. Another choice would trade missed heads for false ones.</li>
+<li>The public repository of my earlier P2PNet replication contains notes only. The code for this page is separate and complete.</li></ul>
+<h2>What’s next</h2>
+<p>The dense quarter is where the remaining errors are. Two explanations fit the results. The grid may be too coarse to separate two heads that fall in one cell, or the features may be too blurred to tell them apart. Doubling the grid while keeping the features fixed would separate the two.</p>
+<h2>Acknowledgements</h2>
+<p>The method and the matching formulation belong to the authors of P2PNet. My work is the replication and the comparison above.</p>
+<p class="small">The experiment code for this page was written with Claude, from Anthropic, and run on my laptop in December 2026. <a href="lab/crowd.py">Script</a> · <a href="lab/results/crowd.json">Raw results</a> · <a href="lab/reproduce.txt">How to rerun it</a></p>
+<h2>References</h2>
+<ol class="refs"><li>Q. Song et al. <a href="https://arxiv.org/abs/2107.12746">Rethinking Counting and Localization in Crowds: A Purely Point-Based Framework</a>. ICCV 2021.</li><li>N. Carion et al. <a href="https://arxiv.org/abs/2005.12872">End-to-End Object Detection with Transformers</a>. ECCV 2020.</li></ol>
+</main></article>
+<footer><a href="../../#articles">All articles</a></footer></body></html>

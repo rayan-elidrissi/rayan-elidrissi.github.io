@@ -1,0 +1,10 @@
+# Reproduction
+
+
+    pip install numpy scipy matplotlib pandas scikit-learn torch opencv-python
+
+| Article | Command | Input |
+| --- | --- | --- |
+| population | `python population.py` | City of Chicago, weekly totals in `data/` |
+
+Run from the lab directory. Results depend on hardware.

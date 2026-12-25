@@ -1,0 +1,101 @@
+{
+ "what": "All 20 interleavings of stage, prepare and push for two people, run on the real TypeScript use cases, chain service, encryption and staging repository. The Sui node, Walrus, Seal and SQLite are faked. The fake node applies the parent == head rule of sirius.move.",
+ "before": {
+  "commit": "dc9f227",
+  "results": {
+   "one shared server, same file": {
+    "orders": 20,
+    "silent_overwrite": 0,
+    "staged_edit_erased": 18,
+    "files_missing": 20,
+    "orders_with_refusal": 18,
+    "refused_naming_a_file": 0,
+    "refused_by_contract": 12,
+    "other_error": 6,
+    "both_accepted": 2
+   },
+   "one shared server, different files": {
+    "orders": 20,
+    "silent_overwrite": 0,
+    "staged_edit_erased": 18,
+    "files_missing": 20,
+    "orders_with_refusal": 18,
+    "refused_naming_a_file": 0,
+    "refused_by_contract": 12,
+    "other_error": 6,
+    "both_accepted": 2
+   },
+   "one server each, same file": {
+    "orders": 20,
+    "silent_overwrite": 6,
+    "staged_edit_erased": 0,
+    "files_missing": 20,
+    "orders_with_refusal": 12,
+    "refused_naming_a_file": 0,
+    "refused_by_contract": 12,
+    "other_error": 0,
+    "both_accepted": 8
+   },
+   "one server each, different files": {
+    "orders": 20,
+    "silent_overwrite": 0,
+    "staged_edit_erased": 0,
+    "files_missing": 20,
+    "orders_with_refusal": 12,
+    "refused_naming_a_file": 0,
+    "refused_by_contract": 12,
+    "other_error": 0,
+    "both_accepted": 8
+   }
+  }
+ },
+ "after": {
+  "patch": "lab/sirius-fix.patch",
+  "results": {
+   "one shared server, same file": {
+    "orders": 20,
+    "silent_overwrite": 0,
+    "staged_edit_erased": 0,
+    "files_missing": 0,
+    "orders_with_refusal": 18,
+    "refused_naming_a_file": 6,
+    "refused_by_contract": 12,
+    "other_error": 0,
+    "both_accepted": 2
+   },
+   "one shared server, different files": {
+    "orders": 20,
+    "silent_overwrite": 0,
+    "staged_edit_erased": 0,
+    "files_missing": 0,
+    "orders_with_refusal": 12,
+    "refused_naming_a_file": 0,
+    "refused_by_contract": 12,
+    "other_error": 0,
+    "both_accepted": 8
+   },
+   "one server each, same file": {
+    "orders": 20,
+    "silent_overwrite": 0,
+    "staged_edit_erased": 0,
+    "files_missing": 0,
+    "orders_with_refusal": 18,
+    "refused_naming_a_file": 6,
+    "refused_by_contract": 12,
+    "other_error": 0,
+    "both_accepted": 2
+   },
+   "one server each, different files": {
+    "orders": 20,
+    "silent_overwrite": 0,
+    "staged_edit_erased": 0,
+    "files_missing": 0,
+    "orders_with_refusal": 12,
+    "refused_naming_a_file": 0,
+    "refused_by_contract": 12,
+    "other_error": 0,
+    "both_accepted": 8
+   }
+  }
+ }
+}

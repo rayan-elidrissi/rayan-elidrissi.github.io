@@ -1,0 +1,47 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>How do you annotate a goldsmith’s touch? · Rayan El Idrissi</title><meta name="description" content="A pair of pliers changes direction against a ring. That instant is what a student needs to replay. At Mines Paris – PSL I built video annotation tools that use vision-language models to help craft instructors mark such moments. Locating the"><link rel="stylesheet" href="style.css?v=nav4"><link rel="stylesheet" href="studies.css"><link rel="stylesheet" href="figures.css"><script defer src="figures.js?v=2"></script><link rel="stylesheet" href="schematic.css"><script defer src="schematic.js?v=2"></script><script defer src="lab-data.js?v=2"></script><script defer src="lab-figures.js?v=2"></script><link rel="stylesheet" href="project-post.css?v=2"></head><body id="top"><nav aria-label="Index" class="www-index"><a href="../../#top" style="--icon:0%">Home</a><a href="../../#research" style="--icon:20%">Timeline</a><a href="../../#articles" style="--icon:40%" aria-current="true">Articles</a><a href="../../#elsewhere" style="--icon:80%">News</a></nav><article class="study project-post"><a class="back" href="../../#articles">← Articles</a>
+<main>
+<h1>How do you annotate a goldsmith’s touch?</h1>
+<div class="meta">Rayan El Idrissi · Mines Paris – PSL · 2025 · Signal study, December 2026</div>
+<p class="kind">Engineering post · Tool and simulation</p>
+<div class="sources"><a href="assets/goldsmith.png">Workbench photograph</a><a href="lab/craft.py">Code</a><a href="lab/results/craft.json">Results</a></div>
+<p class="opening">A pair of pliers changes direction against a ring. That instant is what a student needs to replay. At Mines Paris – PSL I built video annotation tools that use vision-language models to help craft instructors mark such moments. Locating the turn depends first on what you measure the motion against. When both hands drift by only 2 mm, tracking the pliers in the image isolates the turn in 18% of simulated clips. Tracking them relative to the other hand does so in 99%.</p>
+<figure class="viz lab" data-lab="craft"><a class="plate" href="assets/lab/craft.svg"><img src="assets/lab/craft.svg" alt="One simulated stroke in two frames of reference, and the share of clips segmented correctly."></a><figcaption><b>Fig. 01.</b> Share of 600 simulated clips in which a detector returns the true reversal and no other. Tabs change the shared motion of the hands, the noise of the tracker and the travel needed to call a turn.</figcaption></figure>
+<h2>Results</h2>
+<table><thead><tr><th scope="col">Clips with the reversal and nothing else</th><th scope="col" class="n">Tool in the image</th><th scope="col" class="n">Tool relative to the other hand</th></tr></thead><tbody>
+<tr><td>Hands perfectly still</td><td class="n">99%</td><td class="n">99%</td></tr>
+<tr><td>2 mm of shared motion</td><td class="n">18%</td><td class="n">99%</td></tr>
+<tr><td>8 mm of shared motion</td><td class="n">0.2%</td><td class="n">99%</td></tr>
+<tr><td>8 mm, tracker noise doubled to 0.6 mm</td><td class="n">0%</td><td class="n">54%</td></tr>
+<tr><td>8 mm, tracker noise at 1 mm</td><td class="n">0%</td><td class="n">3%</td></tr></tbody></table>
+<p>The change of reference is worth more than any tuning I tried. The last two rows give the condition attached to it. Two tracks are subtracted, so the noise of both ends up in the result, and it has to stay well below a millimetre.</p>
+<h2>A moment worth a caption</h2>
+<p>“The goldsmith shapes the ring” helps a student find an operation in a long video. “The pliers turn back while the supporting hand stays still” gives the student a reason to replay one second of it. A vision-language model can propose the first kind of caption from a few frames. The second kind needs a time, and a sampled set of frames often misses the turn itself.</p>
+<p>In the photograph, follow the tool from its handle to the ring, then look at the supporting hand.</p>
+<figure id="figure" class="viz" data-fig="02" data-key="craft"></figure>
+<h2>The bench moves too</h2>
+<p>The two hands work as a pair. They lift, settle and drift together while the tool makes a stroke of about a centimetre between them. In the image, the stroke is added to the drift. If w is the position of the supporting hand and s the stroke, a camera sees</p>
+<p class="equation">x<sub>tool</sub> = s + w, so s = x<sub>tool</sub> − x<sub>hand</sub></p>
+<p>The subtraction removes the shared part exactly in my simulation, because I built the drift to be shared. On a real bench the hands also rotate and the ring slips. The 99% is therefore an upper limit for the method. The collapse of the image-based version needs no such caveat. Two millimetres of drift are enough to cause it.</p>
+<h2>From a track to a timestamp</h2>
+<p>The detector smooths the relative track with a short Savitzky–Golay filter [1]. It reports a turn once the tool has travelled back by a minimum distance.</p>
+<pre><code>x = smooth(tool - hand)
+turn when x falls h millimetres below its last peak,
+     or rises h millimetres above its last valley</code></pre>
+<p>The distance h separates a reversal from a tremor. At 0.5 mm the detector reported more than four false turns per clip. Between 1.5 and 4 mm the result was flat at 99%. A setting that works over such a range is one an instructor never has to touch. In the image frame no setting worked, and the best reached 11%.</p>
+<p>The median distance between the detected and true instant was 58 ms, about three and a half frames at 60 frames per second. A tenth of clips were off by more than 108 ms. The tool pauses at the turn, and any instant inside the pause is a fair answer. The interface should therefore propose a short interval and let the instructor move its edges.</p>
+<h2>What only the instructor can supply</h2>
+<p>The track says when the pliers turned. It cannot say why. The goldsmith may have felt the metal resist, seen the shape close or needed a better grip. That explanation should be stored separately from the timestamp, so that correcting one never erases the other.</p>
+<figure id="schematic"></figure>
+<h2>Limitations</h2>
+<ul>
+<li>The clips are simulated. I have no annotated workshop recordings that I can publish, and no measured agreement between instructors.</li>
+<li>Each clip contains one stroke along one direction. Filing and polishing reverse many times a second.</li>
+<li>Submillimetre noise is demanding for hand tracking from a webcam. A close-up camera or markers on the tool may be needed.</li></ul>
+<h2>What’s next</h2>
+<p>I would have two instructors mark the same ten minutes of video without seeing each other’s work. The distance between their marks sets the target for the detector. There is no point in locating a turn to 58 ms if two experts place it 300 ms apart.</p>
+<h2>Reproducing it</h2>
+<p class="small">The experiment code for this page was written with Claude, from Anthropic, and run on my laptop in December 2026. <a href="lab/craft.py">Script</a> · <a href="lab/results/craft.json">Raw results</a> · <a href="lab/reproduce.txt">How to rerun it</a></p>
+<h2>References</h2>
+<ol class="refs"><li>A. Savitzky and M. Golay. <a href="https://doi.org/10.1021/ac60214a047">Smoothing and Differentiation of Data by Simplified Least Squares Procedures</a>. Analytical Chemistry, 1964.</li></ol>
+</main></article>
+<footer><a href="../../#articles">All articles</a></footer></body></html>

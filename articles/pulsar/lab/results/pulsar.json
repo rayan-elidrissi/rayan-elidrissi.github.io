@@ -1,0 +1,925 @@
+{
+ "python": "3.12.10",
+ "platform": "Windows-11-10.0.26300-SP0",
+ "results": [
+  {
+   "policy": "reuse, model updated",
+   "actions": "joint",
+   "forearm": 0.9,
+   "demos": 0,
+   "success": [
+    0.9879999995231629,
+    0.023520000934600823
+   ],
+   "reach": [
+    0.011999999731779098,
+    0.02351999947428703
+   ],
+   "grasp": [
+    0.0,
+    0.0
+   ],
+   "place": [
+    0.0,
+    0.0
+   ]
+  },
+  {
+   "policy": "reuse, model stale",
+   "actions": "joint",
+   "forearm": 0.9,
+   "demos": 0,
+   "success": [
+    0.0,
+    0.0
+   ],
+   "reach": [
+    0.0,
+    0.0
+   ],
+   "grasp": [
+    1.0,
+    0.0
+   ],
+   "place": [
+    0.0,
+    0.0
+   ]
+  },
+  {
+   "policy": "reuse, model updated",
+   "actions": "joint",
+   "forearm": 1.0,
+   "demos": 0,
+   "success": [
+    1.0,
+    0.0
+   ],
+   "reach": [
+    0.0,
+    0.0
+   ],
+   "grasp": [
+    0.0,
+    0.0
+   ],
+   "place": [
+    0.0,
+    0.0
+   ]
+  },
+  {
+   "policy": "reuse, model updated",
+   "actions": "joint",
+   "forearm": 1.1,
+   "demos": 0,
+   "success": [
+    1.0,
+    0.0
+   ],
+   "reach": [
+    0.0,
+    0.0
+   ],
+   "grasp": [
+    0.0,
+    0.0
+   ],
+   "place": [
+    0.0,
+    0.0
+   ]
+  },
+  {
+   "policy": "reuse, model stale",
+   "actions": "joint",
+   "forearm": 1.1,
+   "demos": 0,
+   "success": [
+    0.0,
+    0.0
+   ],
+   "reach": [
+    0.0,
+    0.0
+   ],
+   "grasp": [
+    1.0,
+    0.0
+   ],
+   "place": [
+    0.0,
+    0.0
+   ]
+  },
+  {
+   "policy": "fine-tune",
+   "actions": "joint",
+   "forearm": 0.9,
+   "demos": 5,
+   "success": [
+    0.9679999947547913,
+    0.029334590914920078
+   ],
+   "reach": [
+    0.015999999642372132,
+    0.03135999929904937
+   ],
+   "grasp": [
+    0.015999999642372132,
+    0.019203999154177274
+   ],
+   "place": [
+    0.0,
+    0.0
+   ]
+  },
+  {
+   "policy": "fine-tune",
+   "actions": "joint",
+   "forearm": 0.9,
+   "demos": 20,
+   "success": [
+    1.0,
+    0.0
+   ],
+   "reach": [
+    0.0,
+    0.0
+   ],
+   "grasp": [
+    0.0,
+    0.0
+   ],
+   "place": [
+    0.0,
+    0.0
+   ]
+  },
+  {
+   "policy": "fine-tune",
+   "actions": "joint",
+   "forearm": 0.9,
+   "demos": 50,
+   "success": [
+    1.0,
+    0.0
+   ],
+   "reach": [
+    0.0,
+    0.0
+   ],
+   "grasp": [
+    0.0,
+    0.0
+   ],
+   "place": [
+    0.0,
+    0.0
+   ]
+  },
+  {
+   "policy": "fine-tune",
+   "actions": "joint",
+   "forearm": 1.1,
+   "demos": 5,
+   "success": [
+    0.9759999990463257,
+    0.031359996378423814
+   ],
+   "reach": [
+    0.023999999463558196,
+    0.03135999929904937
+   ],
+   "grasp": [
+    0.0,
+    0.0
+   ],
+   "place": [
+    0.0,
+    0.0
+   ]
+  },
+  {
+   "policy": "fine-tune",
+   "actions": "joint",
+   "forearm": 1.1,
+   "demos": 20,
+   "success": [
+    1.0,
+    0.0
+   ],
+   "reach": [
+    0.0,
+    0.0
+   ],
+   "grasp": [
+    0.0,
+    0.0
+   ],
+   "place": [
+    0.0,
+    0.0
+   ]
+  },
+  {
+   "policy": "fine-tune",
+   "actions": "joint",
+   "forearm": 1.1,
+   "demos": 50,
+   "success": [
+    1.0,
+    0.0
+   ],
+   "reach": [
+    0.0,
+    0.0
+   ],
+   "grasp": [
+    0.0,
+    0.0
+   ],
+   "place": [
+    0.0,
+    0.0
+   ]
+  },
+  {
+   "policy": "scratch",
+   "actions": "joint",
+   "forearm": 0.9,
+   "demos": 5,
+   "success": [
+    0.39399999380111694,
+    0.2730386175031399
+   ],
+   "reach": [
+    0.19400000125169753,
+    0.12265278874766249
+   ],
+   "grasp": [
+    0.2879999950528145,
+    0.18905619181353361
+   ],
+   "place": [
+    0.12400000095367432,
+    0.1589413797222531
+   ]
+  },
+  {
+   "policy": "scratch",
+   "actions": "joint",
+   "forearm": 0.9,
+   "demos": 20,
+   "success": [
+    0.9620000004768372,
+    0.013001179674984546
+   ],
+   "reach": [
+    0.017999999597668646,
+    0.015679999649524688
+   ],
+   "grasp": [
+    0.019999999552965164,
+    0.02479225630156997
+   ],
+   "place": [
+    0.0,
+    0.0
+   ]
+  },
+  {
+   "policy": "scratch",
+   "actions": "joint",
+   "forearm": 0.9,
+   "demos": 50,
+   "success": [
+    1.0,
+    0.0
+   ],
+   "reach": [
+    0.0,
+    0.0
+   ],
+   "grasp": [
+    0.0,
+    0.0
+   ],
+   "place": [
+    0.0,
+    0.0
+   ]
+  },
+  {
+   "policy": "scratch",
+   "actions": "joint",
+   "forearm": 1.1,
+   "demos": 5,
+   "success": [
+    0.6100000023841858,
+    0.36188416019679653
+   ],
+   "reach": [
+    0.16399999856948852,
+    0.23229100890142093
+   ],
+   "grasp": [
+    0.05800000131130219,
+    0.06179442327069996
+   ],
+   "place": [
+    0.16799999475479127,
+    0.3292799897193909
+   ]
+  },
+  {
+   "policy": "scratch",
+   "actions": "joint",
+   "forearm": 1.1,
+   "demos": 20,
+   "success": [
+    0.9360000014305114,
+    0.08166406513516022
+   ],
+   "reach": [
+    0.06399999931454659,
+    0.08166405283308228
+   ],
+   "grasp": [
+    0.0,
+    0.0
+   ],
+   "place": [
+    0.0,
+    0.0
+   ]
+  },
+  {
+   "policy": "scratch",
+   "actions": "joint",
+   "forearm": 1.1,
+   "demos": 50,
+   "success": [
+    1.0,
+    0.0
+   ],
+   "reach": [
+    0.0,
+    0.0
+   ],
+   "grasp": [
+    0.0,
+    0.0
+   ],
+   "place": [
+    0.0,
+    0.0
+   ]
+  },
+  {
+   "policy": "reuse, model updated",
+   "actions": "cartesian",
+   "forearm": 0.9,
+   "demos": 0,
+   "success": [
+    0.9960000038146972,
+    0.007839992523193357
+   ],
+   "reach": [
+    0.003999999910593033,
+    0.007839999824762342
+   ],
+   "grasp": [
+    0.0,
+    0.0
+   ],
+   "place": [
+    0.0,
+    0.0
+   ]
+  },
+  {
+   "policy": "reuse, model stale",
+   "actions": "cartesian",
+   "forearm": 0.9,
+   "demos": 0,
+   "success": [
+    0.0,
+    0.0
+   ],
+   "reach": [
+    0.0,
+    0.0
+   ],
+   "grasp": [
+    1.0,
+    0.0
+   ],
+   "place": [
+    0.0,
+    0.0
+   ]
+  },
+  {
+   "policy": "reuse, model updated",
+   "actions": "cartesian",
+   "forearm": 1.0,
+   "demos": 0,
+   "success": [
+    1.0,
+    0.0
+   ],
+   "reach": [
+    0.0,
+    0.0
+   ],
+   "grasp": [
+    0.0,
+    0.0
+   ],
+   "place": [
+    0.0,
+    0.0
+   ]
+  },
+  {
+   "policy": "reuse, model updated",
+   "actions": "cartesian",
+   "forearm": 1.1,
+   "demos": 0,
+   "success": [
+    1.0,
+    0.0
+   ],
+   "reach": [
+    0.0,
+    0.0
+   ],
+   "grasp": [
+    0.0,
+    0.0
+   ],
+   "place": [
+    0.0,
+    0.0
+   ]
+  },
+  {
+   "policy": "reuse, model stale",
+   "actions": "cartesian",
+   "forearm": 1.1,
+   "demos": 0,
+   "success": [
+    0.0,
+    0.0
+   ],
+   "reach": [
+    0.0,
+    0.0
+   ],
+   "grasp": [
+    1.0,
+    0.0
+   ],
+   "place": [
+    0.0,
+    0.0
+   ]
+  },
+  {
+   "policy": "fine-tune",
+   "actions": "cartesian",
+   "forearm": 0.9,
+   "demos": 5,
+   "success": [
+    0.9879999995231629,
+    0.015680005490783955
+   ],
+   "reach": [
+    0.003999999910593033,
+    0.007839999824762342
+   ],
+   "grasp": [
+    0.007999999821186066,
+    0.015679999649524688
+   ],
+   "place": [
+    0.0,
+    0.0
+   ]
+  },
+  {
+   "policy": "fine-tune",
+   "actions": "cartesian",
+   "forearm": 0.9,
+   "demos": 20,
+   "success": [
+    1.0,
+    0.0
+   ],
+   "reach": [
+    0.0,
+    0.0
+   ],
+   "grasp": [
+    0.0,
+    0.0
+   ],
+   "place": [
+    0.0,
+    0.0
+   ]
+  },
+  {
+   "policy": "fine-tune",
+   "actions": "cartesian",
+   "forearm": 0.9,
+   "demos": 50,
+   "success": [
+    1.0,
+    0.0
+   ],
+   "reach": [
+    0.0,
+    0.0
+   ],
+   "grasp": [
+    0.0,
+    0.0
+   ],
+   "place": [
+    0.0,
+    0.0
+   ]
+  },
+  {
+   "policy": "fine-tune",
+   "actions": "cartesian",
+   "forearm": 1.1,
+   "demos": 5,
+   "success": [
+    0.9519999980926513,
+    0.08462118231033874
+   ],
+   "reach": [
+    0.047999999672174457,
+    0.08462116949109343
+   ],
+   "grasp": [
+    0.0,
+    0.0
+   ],
+   "place": [
+    0.0,
+    0.0
+   ]
+  },
+  {
+   "policy": "fine-tune",
+   "actions": "cartesian",
+   "forearm": 1.1,
+   "demos": 20,
+   "success": [
+    1.0,
+    0.0
+   ],
+   "reach": [
+    0.0,
+    0.0
+   ],
+   "grasp": [
+    0.0,
+    0.0
+   ],
+   "place": [
+    0.0,
+    0.0
+   ]
+  },
+  {
+   "policy": "fine-tune",
+   "actions": "cartesian",
+   "forearm": 1.1,
+   "demos": 50,
+   "success": [
+    1.0,
+    0.0
+   ],
+   "reach": [
+    0.0,
+    0.0
+   ],
+   "grasp": [
+    0.0,
+    0.0
+   ],
+   "place": [
+    0.0,
+    0.0
+   ]
+  },
+  {
+   "policy": "scratch",
+   "actions": "cartesian",
+   "forearm": 0.9,
+   "demos": 5,
+   "success": [
+    0.5860000073909759,
+    0.3403070342612933
+   ],
+   "reach": [
+    0.02799999937415123,
+    0.03417376695351564
+   ],
+   "grasp": [
+    0.18799999840557574,
+    0.12962699846941106
+   ],
+   "place": [
+    0.19800000190734862,
+    0.24639936896596676
+   ]
+  },
+  {
+   "policy": "scratch",
+   "actions": "cartesian",
+   "forearm": 0.9,
+   "demos": 20,
+   "success": [
+    0.9899999976158143,
+    0.019600004673004146
+   ],
+   "reach": [
+    0.0,
+    0.0
+   ],
+   "grasp": [
+    0.010000000149011612,
+    0.01960000029206276
+   ],
+   "place": [
+    0.0,
+    0.0
+   ]
+  },
+  {
+   "policy": "scratch",
+   "actions": "cartesian",
+   "forearm": 0.9,
+   "demos": 50,
+   "success": [
+    1.0,
+    0.0
+   ],
+   "reach": [
+    0.0,
+    0.0
+   ],
+   "grasp": [
+    0.0,
+    0.0
+   ],
+   "place": [
+    0.0,
+    0.0
+   ]
+  },
+  {
+   "policy": "scratch",
+   "actions": "cartesian",
+   "forearm": 1.1,
+   "demos": 5,
+   "success": [
+    0.6959999918937683,
+    0.20803716671555939
+   ],
+   "reach": [
+    0.15200000405311584,
+    0.131539225117659
+   ],
+   "grasp": [
+    0.09400000013411045,
+    0.11235434045880294
+   ],
+   "place": [
+    0.057999998331069946,
+    0.11367999672889709
+   ]
+  },
+  {
+   "policy": "scratch",
+   "actions": "cartesian",
+   "forearm": 1.1,
+   "demos": 20,
+   "success": [
+    0.9740000009536743,
+    0.0348417145187335
+   ],
+   "reach": [
+    0.026000000536441803,
+    0.034841723308681606
+   ],
+   "grasp": [
+    0.0,
+    0.0
+   ],
+   "place": [
+    0.0,
+    0.0
+   ]
+  },
+  {
+   "policy": "scratch",
+   "actions": "cartesian",
+   "forearm": 1.1,
+   "demos": 50,
+   "success": [
+    1.0,
+    0.0
+   ],
+   "reach": [
+    0.0,
+    0.0
+   ],
+   "grasp": [
+    0.0,
+    0.0
+   ],
+   "place": [
+    0.0,
+    0.0
+   ]
+  }
+ ],
+ "calibration": {
+  "error": [
+   {
+    "error_mm": 0,
+    "success": [
+     1.0,
+     0.0
+    ]
+   },
+   {
+    "error_mm": 2,
+    "success": [
+     1.0,
+     0.0
+    ]
+   },
+   {
+    "error_mm": 4,
+    "success": [
+     1.0,
+     0.0
+    ]
+   },
+   {
+    "error_mm": 6,
+    "success": [
+     1.0,
+     0.0
+    ]
+   },
+   {
+    "error_mm": 8,
+    "success": [
+     0.9960000038146972,
+     0.004800995317264735
+    ]
+   },
+   {
+    "error_mm": 10,
+    "success": [
+     0.9220000147819519,
+     0.04856688195310168
+    ]
+   },
+   {
+    "error_mm": 12,
+    "success": [
+     0.7620000123977662,
+     0.10835982207121235
+    ]
+   },
+   {
+    "error_mm": 15,
+    "success": [
+     0.24099999964237212,
+     0.027787794411488695
+    ]
+   },
+   {
+    "error_mm": 20,
+    "success": [
+     0.0009999999776482583,
+     0.0019599999561905855
+    ]
+   },
+   {
+    "error_mm": 30,
+    "success": [
+     0.0,
+     0.0
+    ]
+   }
+  ],
+  "touch": [
+   {
+    "touches": 1,
+    "noise_mm": 1,
+    "length_error_mm": 0.7820292711257929,
+    "success": [
+     1.0,
+     0.0
+    ],
+    "worst": 1.0
+   },
+   {
+    "touches": 3,
+    "noise_mm": 1,
+    "length_error_mm": 0.5037364164988214,
+    "success": [
+     1.0,
+     0.0
+    ],
+    "worst": 1.0
+   },
+   {
+    "touches": 10,
+    "noise_mm": 1,
+    "length_error_mm": 0.2817243933677679,
+    "success": [
+     1.0,
+     0.0
+    ],
+    "worst": 1.0
+   },
+   {
+    "touches": 1,
+    "noise_mm": 3,
+    "length_error_mm": 2.4718428651491795,
+    "success": [
+     0.9998333334922791,
+     0.0003266663551330566
+    ],
+    "worst": 0.9900000095367432
+   },
+   {
+    "touches": 3,
+    "noise_mm": 3,
+    "length_error_mm": 1.3416946530342106,
+    "success": [
+     1.0,
+     0.0
+    ],
+    "worst": 1.0
+   },
+   {
+    "touches": 10,
+    "noise_mm": 3,
+    "length_error_mm": 0.8047568202018759,
+    "success": [
+     1.0,
+     0.0
+    ],
+    "worst": 1.0
+   },
+   {
+    "touches": 1,
+    "noise_mm": 5,
+    "length_error_mm": 4.062416215737661,
+    "success": [
+     0.9786666671435038,
+     0.02739751906201981
+    ],
+    "worst": 0.3199999928474426
+   },
+   {
+    "touches": 3,
+    "noise_mm": 5,
+    "length_error_mm": 2.138996918996178,
+    "success": [
+     1.0,
+     0.0
+    ],
+    "worst": 1.0
+   },
+   {
+    "touches": 10,
+    "noise_mm": 5,
+    "length_error_mm": 1.4690784215927104,
+    "success": [
+     1.0,
+     0.0
+    ],
+    "worst": 1.0
+   }
+  ]
+ },
+ "seconds": 5.848402500152588,
+ "source_demos": 200,
+ "seeds": 5,
+ "test_positions": 100,
+ "grasp_tolerance_m": 0.012
+}

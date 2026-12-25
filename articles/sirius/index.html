@@ -1,0 +1,87 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>When does a file become part of a dataset? · Rayan El Idrissi</title><meta name="description" content="Ali B. and I built SIRIUS, a versioning layer for datasets. Replaying its code in every order of two commits revealed three ways to lose work, and a fix that loses none."><link rel="stylesheet" href="style.css?v=nav4"><link rel="stylesheet" href="studies.css"><link rel="stylesheet" href="figures.css"><script defer src="figures.js?v=2"></script><script defer src="lab-data.js?v=5"></script><script defer src="lab-figures.js?v=4"></script><link rel="stylesheet" href="project-post.css?v=2"></head><body id="top"><nav aria-label="Index" class="www-index"><a href="../../#top" style="--icon:0%">Home</a><a href="../../#research" style="--icon:20%">Timeline</a><a href="../../#articles" style="--icon:40%" aria-current="true">Articles</a><a href="../../#elsewhere" style="--icon:80%">News</a></nav><article class="study project-post"><a class="back" href="../../#articles">← Articles</a>
+<main>
+<h1>When does a file become part of a dataset?</h1>
+<div class="meta">Rayan El Idrissi · SIRIUS, built with Ali B. · Sui Foundation hackathon · Consistency audit, December 2026</div>
+<p class="kind">Engineering post · Code audit, fix and simulation</p>
+<div class="sources"><a href="https://www.youtube.com/watch?v=xlXxQPLIW24">Video demo</a><a href="https://github.com/rayan-elidrissi/sirius">SIRIUS code</a><a href="lab/sirius-fix.patch">Fix and tests</a><a href="lab/results/sirius_localnet.json">Results</a></div>
+<p class="opening">At a Sui Foundation hackathon, Ali B. and I built SIRIUS, a versioning layer for datasets. Commits live on the Sui blockchain, file contents on Walrus storage. The contract refuses a commit whose parent is out of date, so two people should not be able to overwrite each other. Replaying our code in all 20 orders in which two commits can interleave showed otherwise. In 6 of them, one person’s edit silently replaced the other’s. In all 20, files vanished from the dataset. A fix brings both to zero, and the counts are the same on a private Sui network running the real contract. That network also exposed a bug my first tests had hidden: the permission check refused everyone. The fixed version also speaks the interface Sui uses today, which the original did not.</p>
+<figure class="viz lab" data-lab="sirius"><a class="plate" href="assets/lab/sirius.svg"><img src="assets/lab/sirius.svg" alt="Two charts against review time. Silent overwrites grow when the head is read at commit and stay at zero with both repairs. Refusals reach 61% when the whole version is pinned and 21% when only the same file is checked."></a><figcaption><b>Fig. 01.</b> Five simulated people editing 20 shared files over eight hours, 300 runs per point. All three designs include the full file list in each commit. They differ in how they treat a version published while someone was reviewing.</figcaption></figure>
+<h2>Results</h2>
+<table><thead><tr><th scope="col">Two people edit the same file, 20 orders</th><th scope="col" class="n">Edit silently replaced</th><th scope="col" class="n">Waiting edit erased</th><th scope="col" class="n">Files missing</th></tr></thead><tbody>
+<tr><td>Hackathon code, one server each</td><td class="n">6</td><td class="n">0</td><td class="n">20</td></tr>
+<tr><td>Hackathon code, one shared server</td><td class="n">0</td><td class="n">18</td><td class="n">20</td></tr>
+<tr><td>Fixed code, either setup</td><td class="n">0</td><td class="n">0</td><td class="n">0</td></tr></tbody></table>
+<p>The hackathon rows were measured with one repair already in place, the permission check described below. Without it, the second person cannot upload at all.</p>
+<p>These counts come from the TypeScript code of the project. I first obtained them against a simulated Sui node, then again on a private network with the real contract and signed transactions. The two sets agree in every cell. The three columns are three separate bugs, and none of them shows in a demo with one user and one file.</p>
+<h2>Bug one. The check guards the wrong window</h2>
+<p>The Move contract compares the parent supplied by the client with the current head of the repository. If they differ, it aborts with <code>E_FORK_DETECTED</code>. That is optimistic concurrency control [1]. It works when the parent is the version the author was looking at.</p>
+<p>Our client did something else. <a href="https://github.com/rayan-elidrissi/sirius/blob/HEAD/Backend/src/application/usecases/CommitUseCase.ts">CommitUseCase.ts</a> asked the chain for the head at the moment of the commit and passed that value as the parent. In outline:</p>
+<pre><code>stage(file)                    # the author looks at version 4
+...review for ten minutes...   # someone publishes version 5
+parent = chain.head()          # returns 5
+push(parent, manifest)         # 5 == 5, accepted</code></pre>
+<p>A second function, one layer below, then ignored the parent it received and read the head again. The comment above it says why: “This ensures we never have a fork error”. It did. The error was the protection. We had removed the warning and kept the accident.</p>
+<h2>Bug two. A shared waiting room</h2>
+<p>Reading the code had not revealed this one. Running it did. Files wait in a local table between upload and commit, and that table recorded the repository without recording the author. With two people on one server, the first commit published whatever was waiting, then emptied the table for everyone.</p>
+<p>In 18 of 20 orders, someone’s edit was no longer waiting and had not been accepted as their commit. The two remaining orders are those in which one person finishes before the other starts. Each waiting file now carries the address of its author, and a commit takes and clears only that author’s files.</p>
+<h2>Bug three. A commit forgets what it does not mention</h2>
+<p>The manifest of a commit listed the files staged for that commit. Cloning reads the manifest of the latest commit and nothing else. If a dataset has three files and I commit a correction to one of them, the next person receives one file.</p>
+<p>Git avoids this by making each commit point to a complete tree. The fixed client does the same. It starts from the file list of the current version and applies the author’s files on top.</p>
+<h2>Bug four. A check that refused everyone</h2>
+<p>Before an upload, the server asks the contract whether the caller may write. The contract answers with two values, the bytes of a boolean and the name of its type. Our code decoded the second one. The word <code>bool</code> is never equal to 1, so the answer was always no, even for the owner.</p>
+<p>Uploads by the owner still worked, because the server compares the owner’s address separately. A collaborator could not upload, and nobody could clone. My first tests had replaced this check with a function that says yes, which is how they missed it. They showed what two collaborators would do to each other once let in. They did not show that the door was locked.</p>
+<p>The fix reads the right value. It also lets writers clone, since the contract’s list of readers does not include them.</p>
+<h2>Racing on the real contract</h2>
+<p>A simulated node handles one request at a time. A blockchain has to order transactions that arrive together. So I had several people prepare and sign a commit on the same version, then sent all the transactions at once.</p>
+<table><thead><tr><th scope="col">Fixed code</th><th scope="col" class="n" style="white-space:nowrap">Races</th><th scope="col" class="n">Exactly one accepted</th><th scope="col" class="n">All files kept after retries</th></tr></thead><tbody>
+<tr><td>Two people</td><td class="n">40</td><td class="n">40</td><td class="n">40</td></tr>
+<tr><td>Five people</td><td class="n">40</td><td class="n">40</td><td class="n">40</td></tr>
+<tr><td>Two people, first commit of a repository</td><td class="n">20</td><td class="n">20</td><td class="n">20</td></tr></tbody></table>
+<p>The contract also let exactly one commit through with the hackathon client. It was right all along. But after the retries, files were missing in all 100 of those races, because each commit still listed only its own files.</p>
+<p>A commit cost 0.0034 SUI at the gas price of the private network. It took 0.5 seconds on my laptop with a single validator, which says little about a public network.</p>
+<h2>A faster answer, an older truth</h2>
+<p>SIRIUS talked to Sui through JSON-RPC. The public servers have since switched that interface off, so the hackathon version can no longer read or commit on the public testnet. The fixed version uses its successor, gRPC. All the counts above stayed the same.</p>
+<p>The move created a new bug, and a check written for it caught it. The new interface confirms a commit before the server that confirmed it shows the result. I published 30 commits in a row and read the head immediately after each one.</p>
+<table><thead><tr><th scope="col">30 commits in a row</th><th scope="col" class="n">Old version read</th><th scope="col" class="n">Commit failed</th></tr></thead><tbody>
+<tr><td>Return as soon as the network confirms</td><td class="n">15</td><td class="n">15</td></tr>
+<tr><td>Wait until the server shows the commit</td><td class="n">0</td><td class="n">0</td></tr></tbody></table>
+<p>Without the wait, every commit that went through was followed by a read of the previous version, and the next commit, prepared from outdated data, was rejected. It resembles the first bug, one layer lower: acting on a version that is no longer the latest. The server now waits until the commit can be read before it answers.</p>
+<h2>Refuse less, lose nothing</h2>
+<p>The simplest repair is to pin the version seen at staging and refuse the commit if anything has changed since. It is safe and tiring. I simulated five people who each edit about every 30 minutes, with some files more popular than others and three seconds to sign.</p>
+<table><thead><tr><th scope="col">Mean review time</th><th scope="col" class="n">Silent overwrites, original rule</th><th scope="col" class="n">Refused, whole version pinned</th><th scope="col" class="n">Refused, same file checked</th></tr></thead><tbody>
+<tr><td>30 seconds</td><td class="n">0.8%</td><td class="n">7.2%</td><td class="n">1.5%</td></tr>
+<tr><td>5 minutes</td><td class="n">7.1%</td><td class="n">33.7%</td><td class="n">7.3%</td></tr>
+<tr><td>30 minutes</td><td class="n">19.6%</td><td class="n">56.3%</td><td class="n">17.8%</td></tr></tbody></table>
+<p>Pinning refuses a third of commits at five minutes, mostly because an edit to one label blocks an edit to an unrelated image. The fix therefore compares files. For each staged file, it asks whether that file differs between the version the author started from and the current one.</p>
+<pre><code>if head[path] != base[path]: refuse(path)   # someone changed this file
+files  = head + staged                      # otherwise keep both edits
+parent = head                               # the contract still guards signing</code></pre>
+<p>Both rules lose no edit. The second refuses 7.3% of commits at five minutes, and 6.8 of those points are two people changing the same file. The rest are commits published during the three seconds of signing, which the contract catches.</p>
+<p>A refusal names the file and leaves the edit waiting. When the two people touch different files, both edits reach the final version in all 20 orders, after at most one retry each.</p>
+<h2>Do the tests test anything?</h2>
+<p>Each part of the fix was broken on purpose to find out. Restoring the second head read, the bug behind that reassuring comment, left all 19 tests green. None of them covered a commit published while the manifest was uploading. A twentieth test now does. Undoing any of the four parts, the parent, the file check, the full list or the separate waiting files, makes at least one test fail.</p>
+<h2>Three smaller findings</h2>
+<ul>
+<li>When a wallet estimates the gas of a commit whose parent is out of date, the estimate already fails. The refusal then appears in the wallet as a technical error, before our clearer message can be shown.</li>
+<li>The field called <code>merkleRoot</code> holds a SHA-256 hash of the manifest text. It proves that the manifest is intact. It cannot prove that one file belongs to a commit without the whole manifest, which is what a Merkle tree provides.</li>
+<li>The clone path filled the decryption nonce with zeros because the manifest did not store it. The fix stores it. Files committed earlier cannot be decrypted from a clone and must be uploaded again.</li>
+</ul>
+<figure id="figure" class="viz" data-fig="02" data-key="sirius"></figure>
+<h2>Limitations</h2>
+<ul>
+<li>The network was private, with one validator, on one laptop. Walrus, the key service, the database and the wallet window are still simulated. On the public testnet, the fixed version found our contract and simulated the creation of a repository. It has not published anything there.</li>
+<li>The fourth bug follows from the answer format declared by the Sui library. I could not replay it on the original interface, which the servers no longer offer.</li>
+<li>The tests treat stage, prepare and push as three steps. They cover two people with one edit each, plus the upload case above.</li>
+<li>By default, the server records the version current at upload. Someone who edits an old copy for an hour and then uploads it can still replace newer work. The server accepts the version they started from, but our interface does not send it yet.</li>
+<li>A commit now keeps every file, so removing one from a dataset needs an explicit operation that does not exist yet.</li>
+<li>The people in the simulation follow random timings that I chose. The percentages depend on those choices. The zeros do not.</li>
+</ul>
+<h2>What’s next</h2>
+<p>The fix is available here as a patch and is not in the public repository yet. The next step is a real commit on the public testnet, signed from a wallet in the browser. After that, the interface should send the version each person opened and explain a refusal that happens in the wallet.</p>
+<h2>Acknowledgements</h2>
+<p>SIRIUS was built by Ali B. and me. The bugs described here are in our shared code. Any mistake in this analysis is mine.</p>
+<p class="small">The audit, the fix, its tests, the network experiment and the simulation were prepared with Claude, from Anthropic, and run on my laptop in December 2026. <a href="lab/sirius-fix.patch">Patch</a> · <a href="lab/results/sirius_localnet.json">Results with the real contract</a> · <a href="lab/results/sirius_code.json">Results with a simulated node</a> · <a href="lab/sirius_localnet.cjs">Network test</a> · <a href="lab/sirius.py">Simulation</a> · <a href="lab/results/sirius.json">Simulation results</a> · <a href="lab/reproduce.txt">How to rerun it</a></p>
+<h2>References</h2>
+<ol class="refs"><li>H. T. Kung and J. T. Robinson. <a href="https://doi.org/10.1145/319566.319567">On Optimistic Methods for Concurrency Control</a>. ACM TODS, 1981.</li><li>Git documentation. <a href="https://git-scm.com/docs/git-push#Documentation/git-push.txt---force-with-leaseltrefnamegt">git push --force-with-lease</a>. The same trap, with a background fetch playing the role of the late read.</li><li>SIRIUS sources. <a href="https://github.com/rayan-elidrissi/sirius/blob/HEAD/Move/sources/sirius.move">sirius.move</a> and <a href="https://github.com/rayan-elidrissi/sirius/blob/HEAD/Backend/prisma/schema.prisma">schema.prisma</a>.</li></ol>
+</main></article>
+<footer><a href="../../#articles">All articles</a></footer></body></html>

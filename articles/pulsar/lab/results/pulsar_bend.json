@@ -1,0 +1,1022 @@
+{
+ "python": "3.12.10",
+ "platform": "Windows-11-10.0.26300-SP0",
+ "rows": [
+  {
+   "forearm": 0.27,
+   "gripper_mm": 12.0,
+   "sag_mm": 0,
+   "sag_here_mm": 0.0,
+   "way": "exact length",
+   "success": [
+    0.9960000038146972,
+    0.007839992523193357
+   ],
+   "worst": 0.9800000190734863,
+   "miss_mm": 4.383848190307617,
+   "length_mm": 270.0
+  },
+  {
+   "forearm": 0.27,
+   "gripper_mm": 6.0,
+   "sag_mm": 0,
+   "sag_here_mm": 0.0,
+   "way": "exact length",
+   "success": [
+    0.8940000057220459,
+    0.06399332123117091
+   ],
+   "worst": 0.800000011920929,
+   "miss_mm": 4.383848190307617,
+   "length_mm": 270.0
+  },
+  {
+   "forearm": 0.27,
+   "gripper_mm": 12.0,
+   "sag_mm": 0,
+   "sag_here_mm": 0.0,
+   "way": "10 touches, length only",
+   "success": [
+    0.997000002861023,
+    0.0017928730766625612
+   ],
+   "worst": 0.9800000190734863,
+   "miss_mm": 4.522253513336182,
+   "length_mm": 270.05339608605857
+  },
+  {
+   "forearm": 0.27,
+   "gripper_mm": 6.0,
+   "sag_mm": 0,
+   "sag_here_mm": 0.0,
+   "way": "10 touches, length only",
+   "success": [
+    0.8850000011920929,
+    0.022562164841988197
+   ],
+   "worst": 0.7200000286102295,
+   "miss_mm": 4.522253513336182,
+   "length_mm": 270.05339608605857
+  },
+  {
+   "forearm": 0.27,
+   "gripper_mm": 12.0,
+   "sag_mm": 0,
+   "sag_here_mm": 0.0,
+   "way": "10 touches, length and bend",
+   "success": [
+    0.997000002861023,
+    0.0017928730766625612
+   ],
+   "worst": 0.9800000190734863,
+   "miss_mm": 4.562582969665527,
+   "length_mm": 270.05376255178334
+  },
+  {
+   "forearm": 0.27,
+   "gripper_mm": 6.0,
+   "sag_mm": 0,
+   "sag_here_mm": 0.0,
+   "way": "10 touches, length and bend",
+   "success": [
+    0.8884000062942505,
+    0.022660011917961357
+   ],
+   "worst": 0.7200000286102295,
+   "miss_mm": 4.562582969665527,
+   "length_mm": 270.05376255178334
+  },
+  {
+   "forearm": 0.27,
+   "gripper_mm": 12.0,
+   "sag_mm": 5,
+   "sag_here_mm": 4.050000000000002,
+   "way": "exact length",
+   "success": [
+    0.9960000038146972,
+    0.007839992523193357
+   ],
+   "worst": 0.9800000190734863,
+   "miss_mm": 4.228982925415039,
+   "length_mm": 270.0
+  },
+  {
+   "forearm": 0.27,
+   "gripper_mm": 6.0,
+   "sag_mm": 5,
+   "sag_here_mm": 4.050000000000002,
+   "way": "exact length",
+   "success": [
+    0.9400000095367431,
+    0.053317769375952846
+   ],
+   "worst": 0.8600000143051147,
+   "miss_mm": 4.228982925415039,
+   "length_mm": 270.0
+  },
+  {
+   "forearm": 0.27,
+   "gripper_mm": 12.0,
+   "sag_mm": 5,
+   "sag_here_mm": 4.050000000000002,
+   "way": "10 touches, length only",
+   "success": [
+    0.9968000030517579,
+    0.001894090060485463
+   ],
+   "worst": 0.9800000190734863,
+   "miss_mm": 4.25319242477417,
+   "length_mm": 269.95229051277954
+  },
+  {
+   "forearm": 0.27,
+   "gripper_mm": 6.0,
+   "sag_mm": 5,
+   "sag_here_mm": 4.050000000000002,
+   "way": "10 touches, length only",
+   "success": [
+    0.9322000074386597,
+    0.016491882969064314
+   ],
+   "worst": 0.8100000023841858,
+   "miss_mm": 4.25319242477417,
+   "length_mm": 269.95229051277954
+  },
+  {
+   "forearm": 0.27,
+   "gripper_mm": 12.0,
+   "sag_mm": 5,
+   "sag_here_mm": 4.050000000000002,
+   "way": "10 touches, length and bend",
+   "success": [
+    0.9964000034332275,
+    0.002077288561932399
+   ],
+   "worst": 0.9800000190734863,
+   "miss_mm": 4.334976673126221,
+   "length_mm": 269.96850063452644
+  },
+  {
+   "forearm": 0.27,
+   "gripper_mm": 6.0,
+   "sag_mm": 5,
+   "sag_here_mm": 4.050000000000002,
+   "way": "10 touches, length and bend",
+   "success": [
+    0.8932000029087067,
+    0.02273655254199093
+   ],
+   "worst": 0.6899999976158142,
+   "miss_mm": 4.334976673126221,
+   "length_mm": 269.96850063452644
+  },
+  {
+   "forearm": 0.27,
+   "gripper_mm": 12.0,
+   "sag_mm": 10,
+   "sag_here_mm": 8.100000000000003,
+   "way": "exact length",
+   "success": [
+    0.9960000038146972,
+    0.007839992523193357
+   ],
+   "worst": 0.9800000190734863,
+   "miss_mm": 4.520659446716309,
+   "length_mm": 270.0
+  },
+  {
+   "forearm": 0.27,
+   "gripper_mm": 6.0,
+   "sag_mm": 10,
+   "sag_here_mm": 8.100000000000003,
+   "way": "exact length",
+   "success": [
+    0.9520000100135804,
+    0.041762266155477124
+   ],
+   "worst": 0.8799999952316284,
+   "miss_mm": 4.520659446716309,
+   "length_mm": 270.0
+  },
+  {
+   "forearm": 0.27,
+   "gripper_mm": 12.0,
+   "sag_mm": 10,
+   "sag_here_mm": 8.100000000000003,
+   "way": "10 touches, length only",
+   "success": [
+    0.9968000030517579,
+    0.0018940900604854632
+   ],
+   "worst": 0.9800000190734863,
+   "miss_mm": 4.512687683105469,
+   "length_mm": 269.9259431836134
+  },
+  {
+   "forearm": 0.27,
+   "gripper_mm": 6.0,
+   "sag_mm": 10,
+   "sag_here_mm": 8.100000000000003,
+   "way": "10 touches, length only",
+   "success": [
+    0.949200005531311,
+    0.012125520775526057
+   ],
+   "worst": 0.8700000047683716,
+   "miss_mm": 4.512687683105469,
+   "length_mm": 269.9259431836134
+  },
+  {
+   "forearm": 0.27,
+   "gripper_mm": 12.0,
+   "sag_mm": 10,
+   "sag_here_mm": 8.100000000000003,
+   "way": "10 touches, length and bend",
+   "success": [
+    0.9960000038146972,
+    0.002239997863769531
+   ],
+   "worst": 0.9800000190734863,
+   "miss_mm": 4.454200744628906,
+   "length_mm": 269.99682565352794
+  },
+  {
+   "forearm": 0.27,
+   "gripper_mm": 6.0,
+   "sag_mm": 10,
+   "sag_here_mm": 8.100000000000003,
+   "way": "10 touches, length and bend",
+   "success": [
+    0.8850000035762787,
+    0.02198490383927982
+   ],
+   "worst": 0.7300000190734863,
+   "miss_mm": 4.454200744628906,
+   "length_mm": 269.99682565352794
+  },
+  {
+   "forearm": 0.27,
+   "gripper_mm": 12.0,
+   "sag_mm": 20,
+   "sag_here_mm": 16.200000000000006,
+   "way": "exact length",
+   "success": [
+    0.9960000038146972,
+    0.007839992523193357
+   ],
+   "worst": 0.9800000190734863,
+   "miss_mm": 5.445345878601074,
+   "length_mm": 270.0
+  },
+  {
+   "forearm": 0.27,
+   "gripper_mm": 6.0,
+   "sag_mm": 20,
+   "sag_here_mm": 16.200000000000006,
+   "way": "exact length",
+   "success": [
+    0.7019999861717224,
+    0.06541821214768942
+   ],
+   "worst": 0.5899999737739563,
+   "miss_mm": 5.445345878601074,
+   "length_mm": 270.0
+  },
+  {
+   "forearm": 0.27,
+   "gripper_mm": 12.0,
+   "sag_mm": 20,
+   "sag_here_mm": 16.200000000000006,
+   "way": "10 touches, length only",
+   "success": [
+    0.9964000034332275,
+    0.002077288561932399
+   ],
+   "worst": 0.9800000190734863,
+   "miss_mm": 5.285406589508057,
+   "length_mm": 269.8189425550366
+  },
+  {
+   "forearm": 0.27,
+   "gripper_mm": 6.0,
+   "sag_mm": 20,
+   "sag_here_mm": 16.200000000000006,
+   "way": "10 touches, length only",
+   "success": [
+    0.7230000007152557,
+    0.02077479295308431
+   ],
+   "worst": 0.5799999833106995,
+   "miss_mm": 5.285406589508057,
+   "length_mm": 269.8189425550366
+  },
+  {
+   "forearm": 0.27,
+   "gripper_mm": 12.0,
+   "sag_mm": 20,
+   "sag_here_mm": 16.200000000000006,
+   "way": "10 touches, length and bend",
+   "success": [
+    0.9960000038146972,
+    0.002239997863769531
+   ],
+   "worst": 0.9800000190734863,
+   "miss_mm": 4.569662570953369,
+   "length_mm": 270.012975331841
+  },
+  {
+   "forearm": 0.27,
+   "gripper_mm": 6.0,
+   "sag_mm": 20,
+   "sag_here_mm": 16.200000000000006,
+   "way": "10 touches, length and bend",
+   "success": [
+    0.8844000017642974,
+    0.018641862477123645
+   ],
+   "worst": 0.75,
+   "miss_mm": 4.569662570953369,
+   "length_mm": 270.012975331841
+  },
+  {
+   "forearm": 0.27,
+   "gripper_mm": 12.0,
+   "sag_mm": 30,
+   "sag_here_mm": 24.300000000000008,
+   "way": "exact length",
+   "success": [
+    0.9920000076293946,
+    0.00960199063452947
+   ],
+   "worst": 0.9800000190734863,
+   "miss_mm": 6.468793869018555,
+   "length_mm": 270.0
+  },
+  {
+   "forearm": 0.27,
+   "gripper_mm": 6.0,
+   "sag_mm": 30,
+   "sag_here_mm": 24.300000000000008,
+   "way": "exact length",
+   "success": [
+    0.5120000004768371,
+    0.043563174461820876
+   ],
+   "worst": 0.46000000834465027,
+   "miss_mm": 6.468793869018555,
+   "length_mm": 270.0
+  },
+  {
+   "forearm": 0.27,
+   "gripper_mm": 12.0,
+   "sag_mm": 30,
+   "sag_here_mm": 24.300000000000008,
+   "way": "10 touches, length only",
+   "success": [
+    0.9924000072479248,
+    0.0026598500908633573
+   ],
+   "worst": 0.9800000190734863,
+   "miss_mm": 6.016950607299805,
+   "length_mm": 269.52109787911303
+  },
+  {
+   "forearm": 0.27,
+   "gripper_mm": 6.0,
+   "sag_mm": 30,
+   "sag_here_mm": 24.300000000000008,
+   "way": "10 touches, length only",
+   "success": [
+    0.5345999974012375,
+    0.014069380237488577
+   ],
+   "worst": 0.44999998807907104,
+   "miss_mm": 6.016950607299805,
+   "length_mm": 269.52109787911303
+  },
+  {
+   "forearm": 0.27,
+   "gripper_mm": 12.0,
+   "sag_mm": 30,
+   "sag_here_mm": 24.300000000000008,
+   "way": "10 touches, length and bend",
+   "success": [
+    0.9960000038146972,
+    0.002239997863769531
+   ],
+   "worst": 0.9800000190734863,
+   "miss_mm": 4.4441046714782715,
+   "length_mm": 269.9931309912872
+  },
+  {
+   "forearm": 0.27,
+   "gripper_mm": 6.0,
+   "sag_mm": 30,
+   "sag_here_mm": 24.300000000000008,
+   "way": "10 touches, length and bend",
+   "success": [
+    0.8909999966621399,
+    0.017371287249676466
+   ],
+   "worst": 0.75,
+   "miss_mm": 4.4441046714782715,
+   "length_mm": 269.9931309912872
+  },
+  {
+   "forearm": 0.27,
+   "gripper_mm": 12.0,
+   "sag_mm": 40,
+   "sag_here_mm": 32.40000000000001,
+   "way": "exact length",
+   "success": [
+    0.8039999961853027,
+    0.04981640747411658
+   ],
+   "worst": 0.7099999785423279,
+   "miss_mm": 7.413886070251465,
+   "length_mm": 270.0
+  },
+  {
+   "forearm": 0.27,
+   "gripper_mm": 6.0,
+   "sag_mm": 40,
+   "sag_here_mm": 32.40000000000001,
+   "way": "exact length",
+   "success": [
+    0.42599999308586123,
+    0.040453944941944944
+   ],
+   "worst": 0.3799999952316284,
+   "miss_mm": 7.413886070251465,
+   "length_mm": 270.0
+  },
+  {
+   "forearm": 0.27,
+   "gripper_mm": 12.0,
+   "sag_mm": 40,
+   "sag_here_mm": 32.40000000000001,
+   "way": "10 touches, length only",
+   "success": [
+    0.8379999995231628,
+    0.014310165267459832
+   ],
+   "worst": 0.7300000190734863,
+   "miss_mm": 7.026933670043945,
+   "length_mm": 269.1940286861744
+  },
+  {
+   "forearm": 0.27,
+   "gripper_mm": 6.0,
+   "sag_mm": 40,
+   "sag_here_mm": 32.40000000000001,
+   "way": "10 touches, length only",
+   "success": [
+    0.4559999978542328,
+    0.009218763320468617
+   ],
+   "worst": 0.38999998569488525,
+   "miss_mm": 7.026933670043945,
+   "length_mm": 269.1940286861744
+  },
+  {
+   "forearm": 0.27,
+   "gripper_mm": 12.0,
+   "sag_mm": 40,
+   "sag_here_mm": 32.40000000000001,
+   "way": "10 touches, length and bend",
+   "success": [
+    0.995600004196167,
+    0.002514391365999334
+   ],
+   "worst": 0.9700000286102295,
+   "miss_mm": 4.637714385986328,
+   "length_mm": 269.9729468954526
+  },
+  {
+   "forearm": 0.27,
+   "gripper_mm": 6.0,
+   "sag_mm": 40,
+   "sag_here_mm": 32.40000000000001,
+   "way": "10 touches, length and bend",
+   "success": [
+    0.8898000013828278,
+    0.020464839879556596
+   ],
+   "worst": 0.7099999785423279,
+   "miss_mm": 4.637714385986328,
+   "length_mm": 269.9729468954526
+  },
+  {
+   "forearm": 0.33,
+   "gripper_mm": 12.0,
+   "sag_mm": 0,
+   "sag_here_mm": 0.0,
+   "way": "exact length",
+   "success": [
+    1.0,
+    0.0
+   ],
+   "worst": 1.0,
+   "miss_mm": 1.9795234203338623,
+   "length_mm": 330.0
+  },
+  {
+   "forearm": 0.33,
+   "gripper_mm": 6.0,
+   "sag_mm": 0,
+   "sag_here_mm": 0.0,
+   "way": "exact length",
+   "success": [
+    1.0,
+    0.0
+   ],
+   "worst": 1.0,
+   "miss_mm": 1.9795234203338623,
+   "length_mm": 330.0
+  },
+  {
+   "forearm": 0.33,
+   "gripper_mm": 12.0,
+   "sag_mm": 0,
+   "sag_here_mm": 0.0,
+   "way": "10 touches, length only",
+   "success": [
+    1.0,
+    0.0
+   ],
+   "worst": 1.0,
+   "miss_mm": 1.9712824821472168,
+   "length_mm": 330.02334636827504
+  },
+  {
+   "forearm": 0.33,
+   "gripper_mm": 6.0,
+   "sag_mm": 0,
+   "sag_here_mm": 0.0,
+   "way": "10 touches, length only",
+   "success": [
+    0.9996000003814697,
+    0.0005486851791159697
+   ],
+   "worst": 0.9900000095367432,
+   "miss_mm": 1.9712824821472168,
+   "length_mm": 330.02334636827504
+  },
+  {
+   "forearm": 0.33,
+   "gripper_mm": 12.0,
+   "sag_mm": 0,
+   "sag_here_mm": 0.0,
+   "way": "10 touches, length and bend",
+   "success": [
+    1.0,
+    0.0
+   ],
+   "worst": 1.0,
+   "miss_mm": 2.001178741455078,
+   "length_mm": 330.023383321781
+  },
+  {
+   "forearm": 0.33,
+   "gripper_mm": 6.0,
+   "sag_mm": 0,
+   "sag_here_mm": 0.0,
+   "way": "10 touches, length and bend",
+   "success": [
+    0.9996000003814697,
+    0.0005486851791159697
+   ],
+   "worst": 0.9900000095367432,
+   "miss_mm": 2.001178741455078,
+   "length_mm": 330.023383321781
+  },
+  {
+   "forearm": 0.33,
+   "gripper_mm": 12.0,
+   "sag_mm": 5,
+   "sag_here_mm": 6.050000000000001,
+   "way": "exact length",
+   "success": [
+    1.0,
+    0.0
+   ],
+   "worst": 1.0,
+   "miss_mm": 3.1924805641174316,
+   "length_mm": 330.0
+  },
+  {
+   "forearm": 0.33,
+   "gripper_mm": 6.0,
+   "sag_mm": 5,
+   "sag_here_mm": 6.050000000000001,
+   "way": "exact length",
+   "success": [
+    1.0,
+    0.0
+   ],
+   "worst": 1.0,
+   "miss_mm": 3.1924805641174316,
+   "length_mm": 330.0
+  },
+  {
+   "forearm": 0.33,
+   "gripper_mm": 12.0,
+   "sag_mm": 5,
+   "sag_here_mm": 6.050000000000001,
+   "way": "10 touches, length only",
+   "success": [
+    1.0,
+    0.0
+   ],
+   "worst": 1.0,
+   "miss_mm": 3.193749189376831,
+   "length_mm": 330.0640115873229
+  },
+  {
+   "forearm": 0.33,
+   "gripper_mm": 6.0,
+   "sag_mm": 5,
+   "sag_here_mm": 6.050000000000001,
+   "way": "10 touches, length only",
+   "success": [
+    0.9998000001907349,
+    0.00039199962615966803
+   ],
+   "worst": 0.9900000095367432,
+   "miss_mm": 3.193749189376831,
+   "length_mm": 330.0640115873229
+  },
+  {
+   "forearm": 0.33,
+   "gripper_mm": 12.0,
+   "sag_mm": 5,
+   "sag_here_mm": 6.050000000000001,
+   "way": "10 touches, length and bend",
+   "success": [
+    1.0,
+    0.0
+   ],
+   "worst": 1.0,
+   "miss_mm": 1.835524559020996,
+   "length_mm": 330.08212841032173
+  },
+  {
+   "forearm": 0.33,
+   "gripper_mm": 6.0,
+   "sag_mm": 5,
+   "sag_here_mm": 6.050000000000001,
+   "way": "10 touches, length and bend",
+   "success": [
+    0.9996000003814697,
+    0.0005486851791159697
+   ],
+   "worst": 0.9900000095367432,
+   "miss_mm": 1.835524559020996,
+   "length_mm": 330.08212841032173
+  },
+  {
+   "forearm": 0.33,
+   "gripper_mm": 12.0,
+   "sag_mm": 10,
+   "sag_here_mm": 12.100000000000001,
+   "way": "exact length",
+   "success": [
+    1.0,
+    0.0
+   ],
+   "worst": 1.0,
+   "miss_mm": 4.935201644897461,
+   "length_mm": 330.0
+  },
+  {
+   "forearm": 0.33,
+   "gripper_mm": 6.0,
+   "sag_mm": 10,
+   "sag_here_mm": 12.100000000000001,
+   "way": "exact length",
+   "success": [
+    0.9419999957084656,
+    0.07131815499327814
+   ],
+   "worst": 0.8299999833106995,
+   "miss_mm": 4.935201644897461,
+   "length_mm": 330.0
+  },
+  {
+   "forearm": 0.33,
+   "gripper_mm": 12.0,
+   "sag_mm": 10,
+   "sag_here_mm": 12.100000000000001,
+   "way": "10 touches, length only",
+   "success": [
+    1.0,
+    0.0
+   ],
+   "worst": 1.0,
+   "miss_mm": 4.829100131988525,
+   "length_mm": 329.94658007236603
+  },
+  {
+   "forearm": 0.33,
+   "gripper_mm": 6.0,
+   "sag_mm": 10,
+   "sag_here_mm": 12.100000000000001,
+   "way": "10 touches, length only",
+   "success": [
+    0.9420000004768372,
+    0.020299517867315417
+   ],
+   "worst": 0.8299999833106995,
+   "miss_mm": 4.829100131988525,
+   "length_mm": 329.94658007236603
+  },
+  {
+   "forearm": 0.33,
+   "gripper_mm": 12.0,
+   "sag_mm": 10,
+   "sag_here_mm": 12.100000000000001,
+   "way": "10 touches, length and bend",
+   "success": [
+    1.0,
+    0.0
+   ],
+   "worst": 1.0,
+   "miss_mm": 1.702920913696289,
+   "length_mm": 330.0173993463259
+  },
+  {
+   "forearm": 0.33,
+   "gripper_mm": 6.0,
+   "sag_mm": 10,
+   "sag_here_mm": 12.100000000000001,
+   "way": "10 touches, length and bend",
+   "success": [
+    0.9990000009536744,
+    0.0008399991989135741
+   ],
+   "worst": 0.9900000095367432,
+   "miss_mm": 1.702920913696289,
+   "length_mm": 330.0173993463259
+  },
+  {
+   "forearm": 0.33,
+   "gripper_mm": 12.0,
+   "sag_mm": 20,
+   "sag_here_mm": 24.200000000000003,
+   "way": "exact length",
+   "success": [
+    0.9980000019073486,
+    0.0039199962615966795
+   ],
+   "worst": 0.9900000095367432,
+   "miss_mm": 7.205231666564941,
+   "length_mm": 330.0
+  },
+  {
+   "forearm": 0.33,
+   "gripper_mm": 6.0,
+   "sag_mm": 20,
+   "sag_here_mm": 24.200000000000003,
+   "way": "exact length",
+   "success": [
+    0.41799999475479127,
+    0.06885152904462186
+   ],
+   "worst": 0.3499999940395355,
+   "miss_mm": 7.205231666564941,
+   "length_mm": 330.0
+  },
+  {
+   "forearm": 0.33,
+   "gripper_mm": 12.0,
+   "sag_mm": 20,
+   "sag_here_mm": 24.200000000000003,
+   "way": "10 touches, length only",
+   "success": [
+    0.9988000011444091,
+    0.0010684108866699854
+   ],
+   "worst": 0.9800000190734863,
+   "miss_mm": 7.013601303100586,
+   "length_mm": 329.6049876580933
+  },
+  {
+   "forearm": 0.33,
+   "gripper_mm": 6.0,
+   "sag_mm": 20,
+   "sag_here_mm": 24.200000000000003,
+   "way": "10 touches, length only",
+   "success": [
+    0.43460000038146973,
+    0.019164849814127114
+   ],
+   "worst": 0.3400000035762787,
+   "miss_mm": 7.013601303100586,
+   "length_mm": 329.6049876580933
+  },
+  {
+   "forearm": 0.33,
+   "gripper_mm": 12.0,
+   "sag_mm": 20,
+   "sag_here_mm": 24.200000000000003,
+   "way": "10 touches, length and bend",
+   "success": [
+    1.0,
+    0.0
+   ],
+   "worst": 1.0,
+   "miss_mm": 1.6519381999969482,
+   "length_mm": 329.95881140610413
+  },
+  {
+   "forearm": 0.33,
+   "gripper_mm": 6.0,
+   "sag_mm": 20,
+   "sag_here_mm": 24.200000000000003,
+   "way": "10 touches, length and bend",
+   "success": [
+    0.9988000011444091,
+    0.0010684108866699854
+   ],
+   "worst": 0.9800000190734863,
+   "miss_mm": 1.6519381999969482,
+   "length_mm": 329.95881140610413
+  },
+  {
+   "forearm": 0.33,
+   "gripper_mm": 12.0,
+   "sag_mm": 30,
+   "sag_here_mm": 36.300000000000004,
+   "way": "exact length",
+   "success": [
+    0.6559999942779541,
+    0.05529840986013239
+   ],
+   "worst": 0.5899999737739563,
+   "miss_mm": 9.67886734008789,
+   "length_mm": 330.0
+  },
+  {
+   "forearm": 0.33,
+   "gripper_mm": 6.0,
+   "sag_mm": 30,
+   "sag_here_mm": 36.300000000000004,
+   "way": "exact length",
+   "success": [
+    0.2340000033378601,
+    0.05207849802698351
+   ],
+   "worst": 0.18000000715255737,
+   "miss_mm": 9.67886734008789,
+   "length_mm": 330.0
+  },
+  {
+   "forearm": 0.33,
+   "gripper_mm": 12.0,
+   "sag_mm": 30,
+   "sag_here_mm": 36.300000000000004,
+   "way": "10 touches, length only",
+   "success": [
+    0.7002000057697296,
+    0.019150770448986828
+   ],
+   "worst": 0.6100000143051147,
+   "miss_mm": 9.396358489990234,
+   "length_mm": 329.09064304150866
+  },
+  {
+   "forearm": 0.33,
+   "gripper_mm": 6.0,
+   "sag_mm": 30,
+   "sag_here_mm": 36.300000000000004,
+   "way": "10 touches, length only",
+   "success": [
+    0.25000000178813936,
+    0.016230342687043445
+   ],
+   "worst": 0.18000000715255737,
+   "miss_mm": 9.396358489990234,
+   "length_mm": 329.09064304150866
+  },
+  {
+   "forearm": 0.33,
+   "gripper_mm": 12.0,
+   "sag_mm": 30,
+   "sag_here_mm": 36.300000000000004,
+   "way": "10 touches, length and bend",
+   "success": [
+    1.0,
+    0.0
+   ],
+   "worst": 1.0,
+   "miss_mm": 1.657252550125122,
+   "length_mm": 329.89223269032834
+  },
+  {
+   "forearm": 0.33,
+   "gripper_mm": 6.0,
+   "sag_mm": 30,
+   "sag_here_mm": 36.300000000000004,
+   "way": "10 touches, length and bend",
+   "success": [
+    1.0,
+    0.0
+   ],
+   "worst": 1.0,
+   "miss_mm": 1.657252550125122,
+   "length_mm": 329.89223269032834
+  },
+  {
+   "forearm": 0.33,
+   "gripper_mm": 12.0,
+   "sag_mm": 40,
+   "sag_here_mm": 48.400000000000006,
+   "way": "exact length",
+   "success": [
+    0.5079999983310699,
+    0.02352000482877257
+   ],
+   "worst": 0.47999998927116394,
+   "miss_mm": 12.009662628173828,
+   "length_mm": 330.0
+  },
+  {
+   "forearm": 0.33,
+   "gripper_mm": 6.0,
+   "sag_mm": 40,
+   "sag_here_mm": 48.400000000000006,
+   "way": "exact length",
+   "success": [
+    0.14200000017881392,
+    0.048566886608836214
+   ],
+   "worst": 0.09000000357627869,
+   "miss_mm": 12.009662628173828,
+   "length_mm": 330.0
+  },
+  {
+   "forearm": 0.33,
+   "gripper_mm": 12.0,
+   "sag_mm": 40,
+   "sag_here_mm": 48.400000000000006,
+   "way": "10 touches, length only",
+   "success": [
+    0.5241999948024749,
+    0.0059023591024817005
+   ],
+   "worst": 0.5,
+   "miss_mm": 12.012752532958984,
+   "length_mm": 328.5803249323726
+  },
+  {
+   "forearm": 0.33,
+   "gripper_mm": 6.0,
+   "sag_mm": 40,
+   "sag_here_mm": 48.400000000000006,
+   "way": "10 touches, length only",
+   "success": [
+    0.17299999803304672,
+    0.014389384323353778
+   ],
+   "worst": 0.10999999940395355,
+   "miss_mm": 12.012752532958984,
+   "length_mm": 328.5803249323726
+  },
+  {
+   "forearm": 0.33,
+   "gripper_mm": 12.0,
+   "sag_mm": 40,
+   "sag_here_mm": 48.400000000000006,
+   "way": "10 touches, length and bend",
+   "success": [
+    1.0,
+    0.0
+   ],
+   "worst": 1.0,
+   "miss_mm": 2.003782033920288,
+   "length_mm": 329.9742602930169
+  },
+  {
+   "forearm": 0.33,
+   "gripper_mm": 6.0,
+   "sag_mm": 40,
+   "sag_here_mm": 48.400000000000006,
+   "way": "10 touches, length and bend",
+   "success": [
+    0.997000002861023,
+    0.002038428824999475
+   ],
+   "worst": 0.9700000286102295,
+   "miss_mm": 2.003782033920288,
+   "length_mm": 329.9742602930169
+  }
+ ],
+ "noise_mm": 1,
+ "repeats": 10,
+ "seeds": 5,
+ "masses_kg": [
+  0.8,
+  0.5,
+  0.2
+ ]
+}
