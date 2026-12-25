@@ -1,0 +1,69 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Which tensor earns its place in GPU memory? · Rayan El Idrissi</title><meta name="description" content="Training a network stores activations on the way forward and reads them on the way back. When they do not fit, some can wait in host memory. I spent my effort on choosing which ones to move. On a synthetic schedule, that choice hardly"><link rel="stylesheet" href="style.css?v=nav4"><link rel="stylesheet" href="studies.css"><link rel="stylesheet" href="figures.css"><script defer src="figures.js?v=2"></script><script defer src="lab-data.js?v=5"></script><script defer src="lab-figures.js?v=4"></script><link rel="stylesheet" href="project-post.css?v=2"></head><body id="top"><nav aria-label="Index" class="www-index"><a href="../../#top" style="--icon:0%">Home</a><a href="../../#research" style="--icon:20%">Timeline</a><a href="../../#articles" style="--icon:40%" aria-current="true">Articles</a><a href="../../#elsewhere" style="--icon:80%">News</a></nav><article class="study project-post"><a class="back" href="../../#articles">← Articles</a>
+<main>
+<h1>Which tensor earns its place in GPU memory?</h1>
+<div class="meta">Rayan El Idrissi · Systems · December 2026</div>
+<p class="kind">Research post · Measured on an RTX 5070 Laptop GPU</p>
+<div class="sources"><a href="lab/memory.py">Code</a><a href="lab/results/memory.json">Results</a></div>
+<p class="opening">Training a network stores activations on the way forward and reads them on the way back. When they do not fit, some can wait in host memory. I spent my effort on choosing which ones to move. On a synthetic schedule, that choice hardly mattered. Fetching them early did, and cut the cost at 80% of the memory from 29% to 1%. Then I trained real networks. Moving activations early was still far better than PyTorch’s built-in option, and throwing them away to compute them again was usually better than both.</p>
+<figure class="viz lab" data-lab="memory"><a class="plate" href="assets/lab/memory.svg"><img src="assets/lab/memory.svg" alt="Added step time for four offloading policies at three memory budgets and three workloads."></a><figcaption><b>Fig. 01.</b> Added time per step against keeping everything on the GPU, as the memory budget shrinks. Median of nine runs, each paired with a resident run just before and just after it.</figcaption></figure>
+<h2>Results</h2>
+<table><thead><tr><th scope="col">Added step time</th><th scope="col" class="n">Pyramid, 80%</th><th scope="col" class="n">Pyramid, 40%</th><th scope="col" class="n">Fast kernels, 40%</th><th scope="col" class="n">Time to decide</th></tr></thead><tbody>
+<tr><td>On demand</td><td class="n">+29%</td><td class="n">+78%</td><td class="n">+177%</td><td class="n">&lt; 0.4 ms</td></tr>
+<tr><td>Largest first, prefetched</td><td class="n">+1%</td><td class="n">+38%</td><td class="n">+126%</td><td class="n">≤ 0.1 ms</td></tr>
+<tr><td>Longest gap first, prefetched</td><td class="n">+1%</td><td class="n">+38%</td><td class="n">+127%</td><td class="n">≤ 0.1 ms</td></tr>
+<tr><td>Search in a timing model</td><td class="n">+1%</td><td class="n">+36%</td><td class="n">+158%</td><td class="n">17–55 ms</td></tr></tbody></table>
+<p>These numbers come from a schedule of synthetic kernels, which isolates the effect of timing. <a href="#training">Real training</a> follows below.</p>
+<h2>The setting</h2>
+<p>I built a schedule that has the memory shape of a training step. Sixteen layers run forward, then backward in reverse order. Layer i writes an activation that its own backward step will read. The first activation therefore waits the longest and the last one hardly at all. “Pyramid” uses sizes from 96 MB down to 8 MB, like a convolutional network. “Uniform” uses sixteen tensors of 40 MB. “Fast kernels” is the pyramid with half the computation, so transfers have less work to hide behind.</p>
+<figure id="figure" class="viz" data-fig="02" data-key="memory"></figure>
+<p>The code calls the CUDA driver directly. There is no framework between the schedule and the hardware, so nothing else allocates, caches or reorders. Three queues run in parallel. One computes, one copies out and one copies in. The link moved 13.8 GB/s in each direction for large transfers.</p>
+<h2>When matters more than which</h2>
+<p>Bringing back a tensor of s bytes over a link of bandwidth β takes s/β. If the copy can start while the GPU is doing something else for g milliseconds, the step is delayed by</p>
+<p class="equation">stall = max(0, s/β − g)</p>
+<p>On-demand loading sets g to zero, so each copy is paid in full. A 96 MB activation costs about 7 ms, more than the 2.5 ms forward pass of its layer. Prefetching starts the same copy as soon as earlier tensors leave enough space. All four policies in the 80% pyramid moved the same 192 MB. Three of them hid nearly all of it.</p>
+<p>This is why the ranking rule had so little room. The rules “largest first” and “longest gap first” often select the same tensors, because early layers are both large and idle. Where they differ, the prefetch absorbs the difference. The uniform workload, in which every size is equal, shows the same pattern.</p>
+<h2>How the clever policy lost</h2>
+<p>The search policy used a small model of the three queues to try exchanges and keep the best plan. The model was good. Its predicted overhead was within 1.3 points of the measurement in the median case and 6.9 points at worst. I also enumerated all 65,536 subsets for one workload, and the search had found the optimum of the model.</p>
+<p>It still lost at the 40% budget with fast kernels, +158% against +126%. The plan had been computed while the laptop GPU was running at a reduced clock. Kernels looked slower than they would be during the benchmark, so moving more data looked free. The search chose to move 468 MB. The simple rules moved 368 MB. An optimiser is only as good as the timings it is given, and on a laptop those timings drift within a minute.</p>
+<p>Planning time matters too. The search took up to 55 ms, about one full training step. That is acceptable once per run and unacceptable inside the loop.</p>
+<h2 id="training">On real networks</h2>
+<p>I trained three networks in PyTorch on the same GPU. A Transformer with 38 million parameters, “GPT” in the table, predicts the next byte of Python source files. A wider one has 143 million. A ResNet reads enlarged handwritten digits. For each block, the program can keep its activations, move them to host memory or discard them and run the block again during the backward pass [1]. I measured the peak memory and the step time of 133 plans.</p>
+<table><thead><tr><th scope="col">Added step time, fastest plan that fits</th><th scope="col" class="n">GPT, 75%</th><th scope="col" class="n">GPT, 60%</th><th scope="col" class="n">Wide, 75%</th><th scope="col" class="n">Wide, 60%</th><th scope="col" class="n">ResNet, 75%</th><th scope="col" class="n">ResNet, 60%</th></tr></thead><tbody>
+<tr><td>PyTorch save_on_cpu</td><td class="n">+132%</td><td class="n">+197%</td><td class="n">+84%</td><td class="n">+125%</td><td class="n">+82%</td><td class="n">+112%</td></tr>
+<tr><td>Offload, prefetched</td><td class="n">+40%</td><td class="n">+60%</td><td class="n">+7%</td><td class="n">–</td><td class="n">+24%</td><td class="n">+39%</td></tr>
+<tr><td>Recompute</td><td class="n">+11%</td><td class="n">+23%</td><td class="n">+8%</td><td class="n">+15%</td><td class="n">+12%</td><td class="n">+26%</td></tr>
+<tr><td>Offload and recompute</td><td class="n">+13%</td><td class="n">+23%</td><td class="n">+12%</td><td class="n">+16%</td><td class="n">+13%</td><td class="n">+19%</td></tr></tbody></table>
+<figure class="viz lab" data-lab="memory-train"><a class="plate" href="assets/lab/memory-train.svg"><img src="assets/lab/memory-train.svg" alt="Added step time against memory budget for four strategies on a Transformer, a wide Transformer and a ResNet."></a><figcaption><b>Fig. 03.</b> Added time per training step when the peak must stay under a share of its normal value. Each point is the fastest measured plan of its kind, median of five runs, each paired with a normal step before and after. A missing point means that no plan of that kind fitted.</figcaption></figure>
+<p>My prefetching beats the option built into PyTorch by a factor of three to twelve at the 75% budget, because <code>save_on_cpu</code> waits for every copy. Recomputing beats my prefetching on two networks out of three. Differences of a few points on the Transformer and the ResNet are within the noise. The wide Transformer is the steadiest measurement, with runs that agree within one or two points in most cases.</p>
+<h2>A hidden copy still costs time</h2>
+<p>My timing model said that three blocks of the Transformer could be moved for free, since the copies fit behind the computation. The measured cost was 14%. To find out why, I ran the same copies while keeping the originals on the GPU, so that nothing ever waited for them. The step still slowed down by about 20%. The copies and the bookkeeping around them slow the work they hide behind.</p>
+<p>That gives a simple comparison. A moved block cost 2 to 4 ms on this laptop, even when its copy was well hidden. Running a block again costs its forward time.</p>
+<table><thead><tr><th scope="col">Per block</th><th scope="col" class="n">Copy, one way</th><th scope="col" class="n">Forward pass</th><th scope="col" class="n">Cheaper in practice</th></tr></thead><tbody>
+<tr><td>Transformer</td><td class="n">7.0 ms</td><td class="n">1.3 ms</td><td class="n">Recompute</td></tr>
+<tr><td>Wide Transformer</td><td class="n">11.8 ms</td><td class="n">3.6 ms</td><td class="n">About equal</td></tr>
+<tr><td>ResNet, first block</td><td class="n">6.9 ms</td><td class="n">1.2 ms</td><td class="n">Recompute</td></tr></tbody></table>
+<p>Wider layers tip the balance. In a Transformer, the computation of a layer grows with the square of its width and its activations grow in proportion. Past some width, moving should win. The wide network here sits close to that point.</p>
+<h2>Can the planner learn from its mistakes?</h2>
+<p>The timing model ignored the cost of hidden copies, so it liked moving too much. On the Transformer it picked plans that cost up to ten points more than the best one. I let it try its five favourite plans for a few real steps and keep the fastest. That helped in some cases and hurt in others, because one short trial is as noisy as the differences it has to judge. The better repair is to put that cost in the model.</p>
+<h2>Making the measurement trustworthy</h2>
+<p>My first results were unusable. Repeated runs of the same schedule differed by 15% as the GPU moved between power states. I made three changes.</p>
+<ul>
+<li>Every run is divided by the mean of two resident runs, one immediately before and one immediately after. The order of policies is shuffled.</li>
+<li>Kernel durations are calibrated inside the benchmark, at the clock speed the benchmark sees. Before this, the timing model was wrong by a factor of two.</li>
+<li>A separate checking run writes a different value into each tensor, erases it on the GPU after it is copied out, and verifies it after reload. A schedule that reads too early fails.</li></ul>
+<pre><code>overhead = t_policy / mean(t_resident_before, t_resident_after) - 1</code></pre>
+<h2>Limitations</h2>
+<ul>
+<li>The first experiment uses synthetic kernels with chosen durations. Its 1% is a lower bound that real layers did not reach.</li>
+<li>In the second, only blocks at the start of the network are moved or recomputed, in order. Other choices may do better, above all in the ResNet.</li>
+<li>In the first experiment, the memory budget is enforced by the scheduler’s own accounting. In the second, it is the peak reported by the PyTorch allocator. Fragmentation is not measured in either.</li>
+<li>The networks are small, so the time Python needs to launch each operation is part of every measurement. It weighs most on the ResNet.</li>
+<li>One laptop GPU, one link. The ratio of compute time to transfer time sets everything here, and a server has a different one.</li></ul>
+<h2>What’s next</h2>
+<p>I would add the measured cost of a hidden copy to the timing model and vary the width of the Transformer until moving wins. That gives the crossing point, which the model should predict before it is measured. An optimiser such as Checkmate [2] solves the recomputation part exactly and is the baseline to beat. The same test on a server GPU would show how much of this is a property of laptops.</p>
+<h2>Reproducing it</h2>
+<p class="small">The experiments on this page were designed, coded and run with Claude, from Anthropic, on my laptop in December 2026, and the text was drafted with it. <a href="lab/memory.py">Synthetic schedule</a> · <a href="lab/memory_train.py">Real training</a> · <a href="lab/results/memory.json">Results</a> · <a href="lab/results/memory_train.json">Training results</a> · <a href="lab/reproduce.txt">How to rerun it</a></p>
+<h2>References</h2>
+<ol class="refs"><li>T. Chen et al. <a href="https://arxiv.org/abs/1604.06174">Training Deep Nets with Sublinear Memory Cost</a>. 2016.</li><li>P. Jain et al. <a href="https://arxiv.org/abs/1910.02653">Checkmate: Breaking the Memory Wall with Optimal Tensor Rematerialization</a>. MLSys 2020.</li><li>J. Ren et al. <a href="https://arxiv.org/abs/2101.06840">ZeRO-Offload: Democratizing Billion-Scale Model Training</a>. USENIX ATC 2021.</li></ol>
+</main></article>
+<footer><a href="../../#articles">All articles</a></footer></body></html>

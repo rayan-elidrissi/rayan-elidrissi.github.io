@@ -1,0 +1,11 @@
+# Reproduction
+
+
+    pip install numpy scipy matplotlib pandas scikit-learn torch opencv-python
+
+| Article | Command | Input |
+| --- | --- | --- |
+| memory | `python memory.py`, alone on the machine | measured, needs an NVIDIA GPU |
+| memory, real training | `python memory_train.py transformer`, `wide`, `resnet`, alone on the machine, then `python memory_train.py`. PyTorch 2.11 with CUDA 12.8 | measured. Text: the Python standard library. Images: UCI digits, `data/digits.npz` |
+
+Run from the lab directory. Results depend on hardware.

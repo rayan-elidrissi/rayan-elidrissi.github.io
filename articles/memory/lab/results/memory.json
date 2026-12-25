@@ -1,0 +1,779 @@
+{
+ "python": "3.12.10",
+ "platform": "Windows-11-10.0.26300-SP0",
+ "gpu": "NVIDIA GeForce RTX 5070 Laptop GPU",
+ "bandwidth_gbs": {
+  "1": {
+   "h2d": 4.673839862642373,
+   "d2h": 5.2560202835419245
+  },
+  "4": {
+   "h2d": 8.731766327771647,
+   "d2h": 9.407432901888555
+  },
+  "16": {
+   "h2d": 13.005593796900353,
+   "d2h": 12.766591241281262
+  },
+  "64": {
+   "h2d": 13.845300531709512,
+   "d2h": 13.799180393247427
+  },
+  "96": {
+   "h2d": 14.126595731191,
+   "d2h": 13.921171638805486
+  }
+ },
+ "sizes_mb": {
+  "pyramid": [
+   96,
+   96,
+   64,
+   64,
+   48,
+   48,
+   32,
+   32,
+   24,
+   24,
+   16,
+   16,
+   12,
+   12,
+   8,
+   8
+  ],
+  "uniform": [
+   40,
+   40,
+   40,
+   40,
+   40,
+   40,
+   40,
+   40,
+   40,
+   40,
+   40,
+   40,
+   40,
+   40,
+   40,
+   40
+  ],
+  "pyramid, fast kernels": [
+   96,
+   96,
+   64,
+   64,
+   48,
+   48,
+   32,
+   32,
+   24,
+   24,
+   16,
+   16,
+   12,
+   12,
+   8,
+   8
+  ]
+ },
+ "forward_ms": {
+  "pyramid": [
+   2.5,
+   3,
+   2.5,
+   3,
+   2.5,
+   3,
+   2,
+   2.5,
+   2,
+   2.5,
+   1.5,
+   2,
+   1.5,
+   2,
+   1.5,
+   1.5
+  ],
+  "uniform": [
+   2,
+   2,
+   2,
+   2,
+   2,
+   2,
+   2,
+   2,
+   2,
+   2,
+   2,
+   2,
+   2,
+   2,
+   2,
+   2
+  ],
+  "pyramid, fast kernels": [
+   1.25,
+   1.5,
+   1.25,
+   1.5,
+   1.25,
+   1.5,
+   1.0,
+   1.25,
+   1.0,
+   1.25,
+   0.75,
+   1.0,
+   0.75,
+   1.0,
+   0.75,
+   0.75
+  ]
+ },
+ "rows": [
+  {
+   "workload": "pyramid",
+   "budget": 1.0,
+   "policy": "Everything resident",
+   "ms": 55.02339999657124,
+   "overhead": -0.0043534722905106404,
+   "ci95": [
+    -0.025880554949470613,
+    0.0016112231191129922
+   ],
+   "model_overhead": 2.220446049250313e-16,
+   "model_ms": 54.92689998936841,
+   "resident_ms": 54.926899989368394,
+   "moved_mb": 0,
+   "decision_ms": 0.0
+  },
+  {
+   "workload": "pyramid",
+   "budget": 0.8,
+   "policy": "On demand",
+   "ms": 70.66999998642132,
+   "overhead": 0.2888564574863035,
+   "ci95": [
+    0.27798099211355143,
+    0.33385723602711903
+   ],
+   "model_overhead": 0.26890330403653295,
+   "model_ms": 69.69692487699376,
+   "resident_ms": 54.926899989368394,
+   "moved_mb": 192,
+   "decision_ms": 0.31770000350661576
+  },
+  {
+   "workload": "pyramid",
+   "budget": 0.8,
+   "policy": "Largest first",
+   "ms": 55.409799999324605,
+   "overhead": 0.012996614054556321,
+   "ci95": [
+    0.010728751064644104,
+    0.015824730300187717
+   ],
+   "model_overhead": 0.003438658929280969,
+   "model_ms": 55.11577486447456,
+   "resident_ms": 54.926899989368394,
+   "moved_mb": 192,
+   "decision_ms": 0.03610001294873655
+  },
+  {
+   "workload": "pyramid",
+   "budget": 0.8,
+   "policy": "Longest gap first",
+   "ms": 55.96630001673475,
+   "overhead": 0.011639791573994751,
+   "ci95": [
+    0.007972209061559932,
+    0.12491342799243843
+   ],
+   "model_overhead": 0.003438658929280969,
+   "model_ms": 55.11577486447456,
+   "resident_ms": 54.926899989368394,
+   "moved_mb": 192,
+   "decision_ms": 0.023199972929432988
+  },
+  {
+   "workload": "pyramid",
+   "budget": 0.8,
+   "policy": "Search in model",
+   "ms": 56.2703000032343,
+   "overhead": 0.014496462210488614,
+   "ci95": [
+    0.01262820182080926,
+    0.031250198912674554
+   ],
+   "model_overhead": 0.003438658929280969,
+   "model_ms": 55.11577486447456,
+   "resident_ms": 54.926899989368394,
+   "moved_mb": 192,
+   "decision_ms": 17.550100019434467
+  },
+  {
+   "workload": "pyramid",
+   "budget": 0.6,
+   "policy": "On demand",
+   "ms": 81.96650000172667,
+   "overhead": 0.46912882292753366,
+   "ci95": [
+    0.43564126963672334,
+    0.49531125705338286
+   ],
+   "model_overhead": 0.47928126806312665,
+   "model_ms": 81.25233426704942,
+   "resident_ms": 54.926899989368394,
+   "moved_mb": 256,
+   "decision_ms": 0.030700000934302807
+  },
+  {
+   "workload": "pyramid",
+   "budget": 0.6,
+   "policy": "Largest first",
+   "ms": 61.73129999660887,
+   "overhead": 0.12838721538360742,
+   "ci95": [
+    0.12461467995763198,
+    0.18181036375713244
+   ],
+   "model_overhead": 0.125207034482556,
+   "model_ms": 61.804134250357144,
+   "resident_ms": 54.926899989368394,
+   "moved_mb": 256,
+   "decision_ms": 0.05190001684240997
+  },
+  {
+   "workload": "pyramid",
+   "budget": 0.6,
+   "policy": "Longest gap first",
+   "ms": 62.4658000015188,
+   "overhead": 0.13203299825640946,
+   "ci95": [
+    0.1299302697068332,
+    0.14426346051665773
+   ],
+   "model_overhead": 0.125207034482556,
+   "model_ms": 61.804134250357144,
+   "resident_ms": 54.926899989368394,
+   "moved_mb": 256,
+   "decision_ms": 0.04370001261122525
+  },
+  {
+   "workload": "pyramid",
+   "budget": 0.6,
+   "policy": "Search in model",
+   "ms": 61.72409999999218,
+   "overhead": 0.13075707453330843,
+   "ci95": [
+    0.12404030366090191,
+    0.1357368668121388
+   ],
+   "model_overhead": 0.125207034482556,
+   "model_ms": 61.804134250357144,
+   "resident_ms": 54.926899989368394,
+   "moved_mb": 256,
+   "decision_ms": 34.65580000192858
+  },
+  {
+   "workload": "pyramid",
+   "budget": 0.4,
+   "policy": "On demand",
+   "ms": 99.111300020013,
+   "overhead": 0.7792813472003353,
+   "ci95": [
+    0.7611556985579162,
+    0.8362167447780524
+   ],
+   "model_overhead": 0.7796816319266406,
+   "model_ms": 97.75239500975053,
+   "resident_ms": 54.926899989368394,
+   "moved_mb": 368,
+   "decision_ms": 0.11600001016631722
+  },
+  {
+   "workload": "pyramid",
+   "budget": 0.4,
+   "policy": "Largest first",
+   "ms": 75.70889999624342,
+   "overhead": 0.37790978932894825,
+   "ci95": [
+    0.3283499552438436,
+    0.38718688362771814
+   ],
+   "model_overhead": 0.37628982040129877,
+   "model_ms": 75.59533332156792,
+   "resident_ms": 54.926899989368394,
+   "moved_mb": 368,
+   "decision_ms": 0.04300000728107989
+  },
+  {
+   "workload": "pyramid",
+   "budget": 0.4,
+   "policy": "Longest gap first",
+   "ms": 75.21759998053312,
+   "overhead": 0.3805150660330543,
+   "ci95": [
+    0.37748458450724764,
+    0.3940172211277544
+   ],
+   "model_overhead": 0.37628982040129877,
+   "model_ms": 75.59533332156792,
+   "resident_ms": 54.926899989368394,
+   "moved_mb": 368,
+   "decision_ms": 0.03459997242316604
+  },
+  {
+   "workload": "pyramid",
+   "budget": 0.4,
+   "policy": "Search in model",
+   "ms": 75.91330001014285,
+   "overhead": 0.3644360850435999,
+   "ci95": [
+    0.3391715123775032,
+    0.39572529656627986
+   ],
+   "model_overhead": 0.37628982040129877,
+   "model_ms": 75.59533332156792,
+   "resident_ms": 54.926899989368394,
+   "moved_mb": 368,
+   "decision_ms": 54.65820000972599
+  },
+  {
+   "workload": "uniform",
+   "budget": 1.0,
+   "policy": "Everything resident",
+   "ms": 49.444800009950995,
+   "overhead": -0.0012584537135809093,
+   "ci95": [
+    -0.002353643527810645,
+    0.0012459713761046043
+   ],
+   "model_overhead": 2.220446049250313e-16,
+   "model_ms": 49.44069997873159,
+   "resident_ms": 49.44069997873157,
+   "moved_mb": 0,
+   "decision_ms": 0.0
+  },
+  {
+   "workload": "uniform",
+   "budget": 0.8,
+   "policy": "On demand",
+   "ms": 63.33440000889823,
+   "overhead": 0.2810324972181111,
+   "ci95": [
+    0.2590012074826269,
+    0.3027254743129051
+   ],
+   "model_overhead": 0.2467122232427914,
+   "model_ms": 61.63832498916427,
+   "resident_ms": 49.44069997873157,
+   "moved_mb": 160,
+   "decision_ms": 0.08250001701526344
+  },
+  {
+   "workload": "uniform",
+   "budget": 0.8,
+   "policy": "Largest first",
+   "ms": 53.89469998772256,
+   "overhead": 0.049328782350519296,
+   "ci95": [
+    0.015638632961369803,
+    0.09679159199011189
+   ],
+   "model_overhead": 2.220446049250313e-16,
+   "model_ms": 49.44069997873159,
+   "resident_ms": 49.44069997873157,
+   "moved_mb": 160,
+   "decision_ms": 0.034999975468963385
+  },
+  {
+   "workload": "uniform",
+   "budget": 0.8,
+   "policy": "Longest gap first",
+   "ms": 50.271599990082905,
+   "overhead": 0.015147574403246322,
+   "ci95": [
+    0.013797797764289133,
+    0.029159983626132036
+   ],
+   "model_overhead": 2.220446049250313e-16,
+   "model_ms": 49.44069997873159,
+   "resident_ms": 49.44069997873157,
+   "moved_mb": 160,
+   "decision_ms": 0.026200024876743555
+  },
+  {
+   "workload": "uniform",
+   "budget": 0.8,
+   "policy": "Search in model",
+   "ms": 50.18289998406544,
+   "overhead": 0.0159868569846926,
+   "ci95": [
+    0.014485486900138067,
+    0.02175319600600445
+   ],
+   "model_overhead": 2.220446049250313e-16,
+   "model_ms": 49.44069997873159,
+   "resident_ms": 49.44069997873157,
+   "moved_mb": 160,
+   "decision_ms": 25.409100024262443
+  },
+  {
+   "workload": "uniform",
+   "budget": 0.6,
+   "policy": "On demand",
+   "ms": 79.37259998288937,
+   "overhead": 0.5976367816018877,
+   "ci95": [
+    0.5852676325889188,
+    0.6121337673347382
+   ],
+   "model_overhead": 0.5732596495385152,
+   "model_ms": 77.78305832147811,
+   "resident_ms": 49.44069997873157,
+   "moved_mb": 280,
+   "decision_ms": 0.10629999451339245
+  },
+  {
+   "workload": "uniform",
+   "budget": 0.6,
+   "policy": "Largest first",
+   "ms": 56.5333999984432,
+   "overhead": 0.14729987326212668,
+   "ci95": [
+    0.13087268810167108,
+    0.15402760879229183
+   ],
+   "model_overhead": 0.14151325886363142,
+   "model_ms": 56.43721455322095,
+   "resident_ms": 49.44069997873157,
+   "moved_mb": 280,
+   "decision_ms": 0.09600000339560211
+  },
+  {
+   "workload": "uniform",
+   "budget": 0.6,
+   "policy": "Longest gap first",
+   "ms": 56.652900006156415,
+   "overhead": 0.12871421147689976,
+   "ci95": [
+    0.12421759550480793,
+    0.142776502884288
+   ],
+   "model_overhead": 0.14151325886363142,
+   "model_ms": 56.43721455322095,
+   "resident_ms": 49.44069997873157,
+   "moved_mb": 280,
+   "decision_ms": 0.07529999129474163
+  },
+  {
+   "workload": "uniform",
+   "budget": 0.6,
+   "policy": "Search in model",
+   "ms": 57.84649998531677,
+   "overhead": 0.14412684198959935,
+   "ci95": [
+    0.13663412539894382,
+    0.1705386824190651
+   ],
+   "model_overhead": 0.14151325886363142,
+   "model_ms": 56.43721455322095,
+   "resident_ms": 49.44069997873157,
+   "moved_mb": 280,
+   "decision_ms": 44.405799999367446
+  },
+  {
+   "workload": "uniform",
+   "budget": 0.4,
+   "policy": "On demand",
+   "ms": 96.94869999657385,
+   "overhead": 0.9644928414546974,
+   "ci95": [
+    0.904980102552063,
+    0.976758659150881
+   ],
+   "model_overhead": 0.9439423564835929,
+   "model_ms": 96.10987082285378,
+   "resident_ms": 49.44069997873157,
+   "moved_mb": 400,
+   "decision_ms": 0.06220000796020031
+  },
+  {
+   "workload": "uniform",
+   "budget": 0.4,
+   "policy": "Largest first",
+   "ms": 65.83159998990595,
+   "overhead": 0.3332651451626336,
+   "ci95": [
+    0.3165029825962511,
+    0.3383788925815756
+   ],
+   "model_overhead": 0.36060902315026033,
+   "model_ms": 67.26946250192707,
+   "resident_ms": 49.44069997873157,
+   "moved_mb": 400,
+   "decision_ms": 0.0881000014487654
+  },
+  {
+   "workload": "uniform",
+   "budget": 0.4,
+   "policy": "Longest gap first",
+   "ms": 65.76529997983016,
+   "overhead": 0.328450446876724,
+   "ci95": [
+    0.32176586582659383,
+    0.33088279634316153
+   ],
+   "model_overhead": 0.36060902315026033,
+   "model_ms": 67.26946250192707,
+   "resident_ms": 49.44069997873157,
+   "moved_mb": 400,
+   "decision_ms": 0.07919999188743532
+  },
+  {
+   "workload": "uniform",
+   "budget": 0.4,
+   "policy": "Search in model",
+   "ms": 65.65099998260848,
+   "overhead": 0.33396433041480034,
+   "ci95": [
+    0.32885786484685986,
+    0.3359281220005159
+   ],
+   "model_overhead": 0.36060902315026033,
+   "model_ms": 67.26946250192707,
+   "resident_ms": 49.44069997873157,
+   "moved_mb": 400,
+   "decision_ms": 34.94360001059249
+  },
+  {
+   "workload": "pyramid, fast kernels",
+   "budget": 1.0,
+   "policy": "Everything resident",
+   "ms": 27.808499988168478,
+   "overhead": -0.00019055329559769518,
+   "ci95": [
+    -0.0040896069455099715,
+    0.014757036917286248
+   ],
+   "model_overhead": 2.220446049250313e-16,
+   "model_ms": 27.764400001615293,
+   "resident_ms": 27.764400001615286,
+   "moved_mb": 0,
+   "decision_ms": 0.0
+  },
+  {
+   "workload": "pyramid, fast kernels",
+   "budget": 0.8,
+   "policy": "On demand",
+   "ms": 50.13349998625927,
+   "overhead": 0.8112363214066365,
+   "ci95": [
+    0.7988532341842145,
+    0.8426517487942053
+   ],
+   "model_overhead": 0.7891882928181906,
+   "model_ms": 49.67573944001142,
+   "resident_ms": 27.764400001615286,
+   "moved_mb": 192,
+   "decision_ms": 0.019400002202019095
+  },
+  {
+   "workload": "pyramid, fast kernels",
+   "budget": 0.8,
+   "policy": "Largest first",
+   "ms": 35.538600001018494,
+   "overhead": 0.27868008253715093,
+   "ci95": [
+    0.2565754172382315,
+    0.2838958751043412
+   ],
+   "model_overhead": 0.26401396844341884,
+   "model_ms": 35.0945894274922,
+   "resident_ms": 27.764400001615286,
+   "moved_mb": 192,
+   "decision_ms": 0.026599998818710446
+  },
+  {
+   "workload": "pyramid, fast kernels",
+   "budget": 0.8,
+   "policy": "Longest gap first",
+   "ms": 35.58120000525378,
+   "overhead": 0.2782720421911711,
+   "ci95": [
+    0.27537582594223986,
+    0.28374719037980434
+   ],
+   "model_overhead": 0.26401396844341884,
+   "model_ms": 35.0945894274922,
+   "resident_ms": 27.764400001615286,
+   "moved_mb": 192,
+   "decision_ms": 0.019500002963468432
+  },
+  {
+   "workload": "pyramid, fast kernels",
+   "budget": 0.8,
+   "policy": "Search in model",
+   "ms": 35.55659999256022,
+   "overhead": 0.28164327911315046,
+   "ci95": [
+    0.2043545491578842,
+    0.2853287900594068
+   ],
+   "model_overhead": 0.26401396844341884,
+   "model_ms": 35.0945894274922,
+   "resident_ms": 27.764400001615286,
+   "moved_mb": 192,
+   "decision_ms": 17.227399977855384
+  },
+  {
+   "workload": "pyramid, fast kernels",
+   "budget": 0.6,
+   "policy": "On demand",
+   "ms": 60.67470001289621,
+   "overhead": 1.1838151389941975,
+   "ci95": [
+    1.127488373065876,
+    1.1973397937794452
+   ],
+   "model_overhead": 1.1732320708428907,
+   "model_ms": 60.33848451122075,
+   "resident_ms": 27.764400001615286,
+   "moved_mb": 256,
+   "decision_ms": 0.020099978428333998
+  },
+  {
+   "workload": "pyramid, fast kernels",
+   "budget": 0.6,
+   "policy": "Largest first",
+   "ms": 47.11079999106005,
+   "overhead": 0.7049811340891268,
+   "ci95": [
+    0.6841243893413747,
+    0.7128677012369911
+   ],
+   "model_overhead": 0.7131381741292755,
+   "model_ms": 47.56425352456206,
+   "resident_ms": 27.764400001615286,
+   "moved_mb": 256,
+   "decision_ms": 0.0315000070258975
+  },
+  {
+   "workload": "pyramid, fast kernels",
+   "budget": 0.6,
+   "policy": "Longest gap first",
+   "ms": 46.95349998655729,
+   "overhead": 0.698029004787339,
+   "ci95": [
+    0.5587351328876013,
+    0.712436653141862
+   ],
+   "model_overhead": 0.7131381741292755,
+   "model_ms": 47.56425352456206,
+   "resident_ms": 27.764400001615286,
+   "moved_mb": 256,
+   "decision_ms": 0.024399982066825032
+  },
+  {
+   "workload": "pyramid, fast kernels",
+   "budget": 0.6,
+   "policy": "Search in model",
+   "ms": 46.97539997869171,
+   "overhead": 0.6999911347268988,
+   "ci95": [
+    0.6900362618386207,
+    0.7149472280234881
+   ],
+   "model_overhead": 0.7131381741292755,
+   "model_ms": 47.56425352456206,
+   "resident_ms": 27.764400001615286,
+   "moved_mb": 256,
+   "decision_ms": 33.045000018319115
+  },
+  {
+   "workload": "pyramid, fast kernels",
+   "budget": 0.4,
+   "policy": "On demand",
+   "ms": 76.60050000413321,
+   "overhead": 1.77252454817951,
+   "ci95": [
+    1.6160193557588496,
+    1.7831161659022827
+   ],
+   "model_overhead": 1.769377776033426,
+   "model_ms": 76.89011232937578,
+   "resident_ms": 27.764400001615286,
+   "moved_mb": 368,
+   "decision_ms": 0.025999994250014424
+  },
+  {
+   "workload": "pyramid, fast kernels",
+   "budget": 0.4,
+   "policy": "Largest first",
+   "ms": 62.67440001829527,
+   "overhead": 1.2612939282750646,
+   "ci95": [
+    1.0169493982759863,
+    1.2693606367169976
+   ],
+   "model_overhead": 1.2903061811046288,
+   "model_ms": 63.58897693836086,
+   "resident_ms": 27.764400001615286,
+   "moved_mb": 368,
+   "decision_ms": 0.04169999738223851
+  },
+  {
+   "workload": "pyramid, fast kernels",
+   "budget": 0.4,
+   "policy": "Longest gap first",
+   "ms": 62.75749998167157,
+   "overhead": 1.2675408192317854,
+   "ci95": [
+    1.2140364177522631,
+    1.2743583607626259
+   ],
+   "model_overhead": 1.2903061811046288,
+   "model_ms": 63.58897693836086,
+   "resident_ms": 27.764400001615286,
+   "moved_mb": 368,
+   "decision_ms": 0.03580001066438854
+  },
+  {
+   "workload": "pyramid, fast kernels",
+   "budget": 0.4,
+   "policy": "Search in model",
+   "ms": 71.24410002143122,
+   "overhead": 1.5752394053165717,
+   "ci95": [
+    1.5708800728181842,
+    1.6025729409887606
+   ],
+   "model_overhead": 1.6437383191363129,
+   "model_ms": 73.40180819209864,
+   "resident_ms": 27.764400001615286,
+   "moved_mb": 468,
+   "decision_ms": 36.88440000405535
+  }
+ ],
+ "model_abs_error_median": 0.012799047386731655,
+ "model_abs_error_max": 0.06849891381974116,
+ "exhaustive": {
+  "0.6": {
+   "optimum_ms": 101.10934999829618,
+   "search_ms": 101.10934999829618
+  },
+  "0.4": {
+   "optimum_ms": 109.26361325738043,
+   "search_ms": 109.26361325738043
+  }
+ },
+ "exhaustive_seconds": 6.108887699985644,
+ "repeats": 9
+}
