@@ -1,0 +1,48 @@
+/* Keep the original toolbar available without covering the destination. */
+html{scroll-padding-top:48px}
+@media(prefers-reduced-motion:no-preference){html{scroll-behavior:smooth}}
+nav.www-index{position:sticky;top:0;z-index:1000}
+.www-index + header{margin:32px 0;display:grid;grid-template-columns:136px minmax(0,1fr) 136px;gap:24px}
+.www-index + header .machine{width:100%}
+#research.timeline .row{margin:11px 0;grid-template-columns:52px minmax(0,1fr)}
+#research.timeline .row>div{padding-left:48px}
+#research.timeline .brandmark{left:-15px}
+main>section+section{margin-top:28px}
+main>section h2{margin-bottom:14px}
+#projects{border-top:2px groove #eee;padding-top:8px}
+.elsewhere-layout ul{margin:0;padding-left:21px}
+#elsewhere li{margin:0 0 12px;text-wrap:pretty}
+#elsewhere li:last-child{margin-bottom:0}
+.elsewhere-layout .photo-signature{
+  display:grid;grid-template-columns:repeat(4,minmax(0,1fr));
+  gap:clamp(6px,1.6vw,14px);width:100%;aspect-ratio:auto;
+  margin:24px 0 0;padding-inline:0.5%;
+}
+.elsewhere-layout .photo-signature button{width:100%;transform:rotate(var(--tilt))}
+.photo-signature button:nth-child(1){--tilt:-2deg}
+.photo-signature button:nth-child(2){--tilt:1.5deg}
+.photo-signature button:nth-child(3){--tilt:-1deg}
+.photo-signature button:nth-child(4){--tilt:2deg}
+.photo-signature button:focus-visible{outline:2px solid navy;outline-offset:3px}
+@media(max-width:790px){
+  .www-index + header{grid-template-columns:120px minmax(0,1fr) 104px;gap:16px}
+  .www-index + header>img{width:120px;height:120px}
+}
+@media(max-width:660px){
+  .www-index + header{grid-template-columns:25vw 1fr;gap:14px;margin:22px 0}
+  .www-index + header>img{width:25vw;height:25vw}
+  .www-index + header .social{grid-column:1/-1;justify-content:center}
+  #research.timeline .row{grid-template-columns:40px minmax(0,1fr);margin:12px 0}
+  #research.timeline .row>div{padding-left:37px}
+  #research.timeline .brandmark{left:-18px}
+  .project-path{width:min(100%,440px);margin-inline:auto}
+
+}
+@media(max-width:480px){
+  .www-index + header>div:first-of-type{display:contents}
+  .www-index + header>img{grid-row:1/3;align-self:center}
+  .www-index + header{gap:6px 14px}
+  .www-index + header h1,.www-index + header p{margin:0}
+  .www-index + header .social{margin-top:7px;gap:5px 11px}
+}
+@media(max-width:360px){.www-index + header .social{gap:5px}}
