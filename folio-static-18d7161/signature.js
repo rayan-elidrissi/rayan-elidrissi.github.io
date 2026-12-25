@@ -22,7 +22,7 @@
     ];
     const photos = await Promise.all(sources.map(async ([file, alt = '', position]) => {
       const img = new Image();
-      img.src = 'portfolio/assets/mosaic/' + file;
+      img.src = 'folio-static-18d7161/assets/mosaic/' + file;
       img.alt = alt;
       if (position) img.style.objectPosition = position + ' center';
       img.draggable = false;

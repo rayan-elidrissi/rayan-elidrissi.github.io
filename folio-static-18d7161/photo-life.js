@@ -202,7 +202,7 @@
   function loadEngine(){
     if(!engineLoad)engineLoad=new Promise((ok,fail)=>{
       const script=document.createElement('script');
-      script.src='portfolio/assets/grip-engine.js?v=contact1';
+      script.src='folio-static-18d7161/assets/grip-engine.js?v=contact1';
       script.onload=()=>ok(window.gripEngine);
       script.onerror=()=>{engineLoad=null;fail(new Error('MuJoCo unavailable'))};
       document.head.append(script);
