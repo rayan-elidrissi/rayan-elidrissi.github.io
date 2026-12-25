@@ -1,0 +1,68 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Which edge node should keep the next copy? · Rayan El Idrissi</title><meta name="description" content="An accurate forecast of tomorrow’s most popular file can still waste storage on a device where nobody asks for it. Farah Ait Salaht, Laëtitia Della Maestra and I designed a caching scheme for edge networks in which nodes share what they"><link rel="stylesheet" href="style.css?v=nav4"><link rel="stylesheet" href="studies.css"><link rel="stylesheet" href="figures.css"><script defer src="lab-data.js?v=5"></script><script defer src="lab-figures.js?v=4"></script><link rel="stylesheet" href="project-post.css?v=2"></head><body id="top"><nav aria-label="Index" class="www-index"><a href="../../#top" style="--icon:0%">Home</a><a href="../../#research" style="--icon:20%">Timeline</a><a href="../../#articles" style="--icon:40%" aria-current="true">Articles</a><a href="../../#elsewhere" style="--icon:80%">News</a></nav><article class="study project-post"><a class="back" href="../../#articles">← Articles</a>
+<main>
+<h1>Which edge node should keep the next copy?</h1>
+<div class="meta">Rayan El Idrissi, Farah Ait Salaht and Laëtitia Della Maestra · ESILV · De Vinci Research Day, 4 March 2025 · Replay study by Rayan El Idrissi, December 2026</div>
+<p class="kind">Research post · Trace-driven simulation</p>
+<div class="sources"><a href="assets/poster.png">Poster</a><a href="lab/cache.py">Code</a><a href="lab/results/cache.json">Results</a></div>
+<p class="opening">An accurate forecast of tomorrow’s most popular file can still waste storage on a device where nobody asks for it. Farah Ait Salaht, Laëtitia Della Maestra and I designed a caching scheme for edge networks in which nodes share what they learn about demand. Replaying it in simulation shows who pays when sharing goes too far. With fully local tastes, a shared forecast took the three quietest nodes from a 46% hit rate to 20%, below a plain LRU cache at 30%.</p>
+<figure class="viz lab" data-lab="cache"><a class="plate" href="assets/lab/cache.svg"><img src="assets/lab/cache.svg" alt="Hit rate against the share of demand specific to each node, for quiet and busy nodes."></a><figcaption><b>Fig. 01.</b> Hit rate of eight edge nodes as demand becomes more local. The quietest node serves 80 requests per period and the busiest serves 3,000. Mean and 95% interval over ten seeds.</figcaption></figure>
+<h2>Results</h2>
+<table><thead><tr><th scope="col">Hit rate, three quietest nodes</th><th scope="col" class="n">Same tastes everywhere</th><th scope="col" class="n">40% local</th><th scope="col" class="n">100% local</th></tr></thead><tbody>
+<tr><td>LRU</td><td class="n">29.2%</td><td class="n">21.4%</td><td class="n">29.8%</td></tr>
+<tr><td>Shared forecast</td><td class="n">51.9%</td><td class="n">34.9%</td><td class="n">19.9%</td></tr>
+<tr><td>Local forecast</td><td class="n">45.8%</td><td class="n">39.3%</td><td class="n">46.4%</td></tr>
+<tr><td>Partially pooled, one strength</td><td class="n">51.9%</td><td class="n">40.4%</td><td class="n">43.7%</td></tr>
+<tr><td>Partially pooled, one strength per node</td><td class="n">51.8%</td><td class="n">41.3%</td><td class="n">45.1%</td></tr></tbody></table>
+<p>Sharing is worth six points to a quiet node when everybody wants the same files. It costs 26 points when nobody does. A mixture of the two forecasts keeps most of the gain and avoids most of the loss.</p>
+<h2>The problem</h2>
+<p>An edge cache stores copies of files close to the people who request them. Each request served locally avoids a trip to the origin server. A small node has room for few files and sees few requests, so it has little evidence about what its users will want next. Its neighbours have more. Whether their evidence is relevant is exactly what the small node cannot tell from its own data.</p>
+<figure class="image"><a class="plate " href="assets/poster.png" title="Open full image"><img src="assets/poster.png" alt="Research Day poster on edge caching, March 2025." loading="lazy"></a><figcaption><b>Fig. 02.</b> Our poster from De Vinci Research Day. The proposed design trains a demand model on each node, aggregates the updates into a shared model and lets a reinforcement learning policy choose what to store.</figcaption></figure>
+<p>The poster describes a federated design in the sense of McMahan et al. [1]. Nodes share model updates and keep their request logs. The study below starts with counting and a greedy rule, which makes the effect of sharing visible without the noise of training. It then adds the learned parts of the poster and measures what they bring. The numbers on this page come from this replay. They are not comparable with the curves on the poster.</p>
+<h2>The replay</h2>
+<p>Eight nodes request files from a catalogue of 1,500. File popularity follows a Zipf law with exponent 0.9, in line with web traces [2], and 3% of the files change rank in each period. Sizes are log-normal. Each cache holds 3% of the total volume of the catalogue. A parameter ρ sets the share of demand that is specific to a node.</p>
+<p class="equation">pₙ(f) = (1 − ρ) p<sub>shared</sub>(f) + ρ p<sub>local,n</sub>(f)</p>
+<p>At the start of each period, a policy fills the cache from its forecast. The period is then replayed request by request. LRU and LFU update after every request, as they would in production. The first four of sixteen periods are discarded as warm-up.</p>
+<h2>How much should a node trust the others?</h2>
+<p>Let c be the decayed request counts of a node, n their sum and g the forecast pooled over all nodes. The partially pooled forecast is</p>
+<p class="equation">p̂(f) = (c(f) + k g(f)) / (n + k)</p>
+<p>Here k is the number of imaginary requests that the shared forecast is worth. A node that has seen far more than k requests relies on itself. A node that has seen fewer leans on the group. I chose k at each period by checking which value best predicted the previous one. The median choice fell from 100,000 with identical tastes, the largest value allowed, to 650 with fully local ones.</p>
+<h2>A second mistake, hidden by the average</h2>
+<p>A single k looked sufficient at first. Over all requests it was within half a point of the best policy at every setting. The view by node says otherwise. With fully local demand, the quiet nodes scored 43.7% with the mixture and 46.4% on their own. The busy nodes send most of the requests, so they decide which k scores best, and the quiet ones inherit it.</p>
+<p>Fitting k separately at each node recovers about half of that gap, reaching 45.1%. The rest is the price of estimating one more number from 80 requests. The general lesson is to report hit rate per node. The request-weighted average is dominated by the nodes that need help least.</p>
+<h2>Does the learned method on the poster do better?</h2>
+<p>I trained a small demand model on the same requests. It gives each file a learned bias and passes the node’s own recent counts through a small network. The nodes train it locally and average their weights five times per period, as in federated averaging [1]. No node ever shows its counts. A second version refines the shared model on each node, as the poster proposes. A third keeps the counting formula and learns the placement rule from the hits it earns.</p>
+<table><thead><tr><th scope="col">Hit rate, all requests</th><th scope="col" class="n">Same tastes</th><th scope="col" class="n">40% local</th><th scope="col" class="n">100% local</th></tr></thead><tbody>
+<tr><td>Counting formula</td><td class="n">51.8%</td><td class="n">44.7%</td><td class="n">50.6%</td></tr>
+<tr><td>Formula, learned placement</td><td class="n">51.7%</td><td class="n">44.7%</td><td class="n">50.6%</td></tr>
+<tr><td>Federated model</td><td class="n">50.9%</td><td class="n">42.9%</td><td class="n">48.8%</td></tr>
+<tr><td>Federated, refined on the node</td><td class="n">50.8%</td><td class="n">43.2%</td><td class="n">49.1%</td></tr>
+<tr><td>Formula, neighbours answer misses</td><td class="n">52.6%</td><td class="n">53.5%</td><td class="n">63.5%</td></tr></tbody></table>
+<figure class="viz lab" data-lab="cache-learned"><a class="plate" href="assets/lab/cache-learned.svg"><img src="assets/lab/cache-learned.svg" alt="Hit rate of the federated model, its refined version, the counting formula and the formula with cooperation, for all requests and for quiet nodes."></a><figcaption><b>Fig. 03.</b> The learned parts of the poster against the formula, on the same requests. In the blue line, a node that misses asks the other seven before the origin. Mean and 95% interval over ten seeds.</figcaption></figure>
+<p>The learned model never beat the formula, which has one number to fit per node. The learned placement rule moved the hit rate by 0.2 points at most, so the greedy rule was already close to the best of its family.</p>
+<p>The model has one real strength. With fully local tastes, sharing counts dropped the quiet nodes to 20%. Sharing weights kept them at 42%, because the network still looks at the node’s own requests. For nodes that may not publish even their totals, three or four points of hit rate could be a fair price for that.</p>
+<p>It also has a cost that the hit rate hides. Its forecasts change more from one period to the next, so quiet nodes download more files just to keep up. At 40% local demand, they fetched 94% of their traffic volume from the origin with the federated model and 83% with the formula.</p>
+<h2>The larger gain is next door</h2>
+<p>The last row of the table changes no forecast. When a node misses, it asks the other seven before going to the origin. That is worth nine points at 40% local demand and thirteen at 100%, more than any forecast in this study. The gain grows as tastes diverge, because the nodes then store different files. With identical tastes they all store the same ones and have little to offer each other.</p>
+<h2>Hits and bytes ask for different caches</h2>
+<p>A cache filled to maximise hits prefers many small files. One filled to minimise traffic keeps the popular large ones. With identical tastes and the same forecast, the first served 51.8% of requests and 35.1% of bytes. The second served 44.5% of requests and 45.4% of bytes.</p>
+<pre><code>value = p[n] / size    # maximise requests served
+value = p[n]           # maximise bytes served, per unit of space</code></pre>
+<p>One line of code moves ten points from one metric to the other. A paper that reports a single hit rate has chosen an objective, whether or not it says so.</p>
+<h2>How much is left?</h2>
+<p>A policy that knows the next period in advance reaches 61.1% over all requests with shared tastes, against 51.8% for the best forecast. That ceiling comes from the same greedy filling rule and a cache that stays fixed within the period. It is a reference for the forecaster. It is not the optimum of Belady’s algorithm [3], which can replace files between requests.</p>
+<h2>Limitations</h2>
+<ul>
+<li>The requests are synthetic and independent. Real sessions have bursts, which favour LRU.</li>
+<li>The demand model is much smaller than the LSTM and Transformer forecasters named on the poster. More data and longer histories could change the ranking.</li>
+<li>Requests between neighbours are counted as free. On a real network they cost time and capacity.</li>
+<li>The placement rule is learned by direct search over two parameters. It is a simple stand-in for the reinforcement learning agent of the poster.</li>
+</ul>
+<h2>What’s next</h2>
+<p>The next step is a public trace with node identities. It would show whether real nodes differ enough for cooperation to pay, and whether real bursts give a learned model something that counting misses. I would start with cooperation, since it has the most to gain.</p>
+<h2>Acknowledgements</h2>
+<p>The caching design is joint work with Farah Ait Salaht and Laëtitia Della Maestra. The replay study and its errors are mine.</p>
+<p class="small">The experiments on this page were designed, coded and run with Claude, from Anthropic, on my laptop in December 2026, and the text was drafted with it. <a href="lab/cache.py">Replay</a> · <a href="lab/cache_learned.py">Learned methods</a> · <a href="lab/results/cache.json">Results</a> · <a href="lab/results/cache_learned.json">Learned results</a> · <a href="lab/reproduce.txt">How to rerun it</a></p>
+<h2>References</h2>
+<ol class="refs"><li>B. McMahan et al. <a href="https://arxiv.org/abs/1602.05629">Communication-Efficient Learning of Deep Networks from Decentralized Data</a>. AISTATS 2017.</li><li>L. Breslau et al. <a href="https://doi.org/10.1109/INFCOM.1999.749260">Web Caching and Zipf-like Distributions: Evidence and Implications</a>. INFOCOM 1999.</li><li>L. A. Belady. <a href="https://doi.org/10.1147/sj.52.0078">A Study of Replacement Algorithms for a Virtual-Storage Computer</a>. IBM Systems Journal, 1966.</li></ol>
+</main></article>
+<footer><a href="../../#articles">All articles</a></footer></body></html>

@@ -1,0 +1,11 @@
+# Reproduction
+
+
+    pip install numpy scipy matplotlib pandas scikit-learn torch opencv-python
+
+| Article | Command | Input |
+| --- | --- | --- |
+| cache | `python cache.py 0.0` to `python cache.py 1.0` in steps of 0.2, then `python cache.py` | simulated |
+| cache, learned methods | `python cache_learned.py 0.0` to `1.0` in steps of 0.2, then `python cache_learned.py` | simulated |
+
+Run from the lab directory. Results depend on hardware.
