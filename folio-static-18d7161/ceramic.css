@@ -1,10 +1,10 @@
 .project-life .expand-map:before{content:"";width:11px;height:10px;box-sizing:border-box;border:1.5px solid;border-top:3px solid}
-.bench-dialog{padding:0;border:0;max-width:96vw;max-height:96dvh;margin:auto;width:min(96vw,calc(115dvh - 130px));background:#c0c0c0}
+.bench-dialog{padding:0;border:0;max-width:96vw;max-height:96dvh;margin:auto;width:min(96vw,calc(107dvh + 112px));background:#c0c0c0}
 .bench-dialog::backdrop{background:#030711bf;backdrop-filter:blur(4px)}
-.bench-dialog .project-life{grid-template-columns:100%}
+.bench-dialog .project-life{grid-template-columns:minmax(0,1fr) clamp(205px,22vw,285px)}
 .bench-dialog .expand-map:before{width:9px;height:8px;box-shadow:2px -2px #c0c0c0,3px -3px #111}
 @media(max-width:720px){
   .bench-dialog{width:98vw;max-width:98vw}
   .bench-dialog .project-life{grid-template-columns:100%}
-
+  .bench-dialog .folder-list{max-height:36dvh;overflow-y:auto}
 }

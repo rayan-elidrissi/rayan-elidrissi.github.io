@@ -4,25 +4,30 @@
   const host=document.createElement('div');
   host.className='project-life';
   host.setAttribute('role','group');
-  host.setAttribute('aria-label','Robot Lab');
+  host.setAttribute('aria-label','Project Explorer');
   host.innerHTML=`
     <div class="explorer-title">
-      <strong>Robot Lab</strong>
+      <strong>Project Explorer</strong>
       <button type="button" class="view-tools" aria-expanded="false" aria-controls="camera-tools playback-tools" title="Camera and playback controls">View</button>
       <button type="button" class="homeview"  title="Reset camera" aria-label="Reset camera">↺</button>
       <button type="button" class="expand-map" title="Enlarge viewport" aria-label="Enlarge viewport"></button>
-      <button type="button" popovertarget="explorer-help" title="How to use Robot Lab" aria-label="How to use Robot Lab">?</button>
+      <button type="button" popovertarget="explorer-help" title="How to use Project Explorer" aria-label="How to use Project Explorer">?</button>
     </div>
     <div id="explorer-help" popover role="dialog" aria-labelledby="explorer-help-title">
-      <div class="explorer-title"><strong id="explorer-help-title">Robot Lab help</strong>
+      <div class="explorer-title"><strong id="explorer-help-title">Project Explorer help</strong>
         <button type="button" popovertarget="explorer-help" popovertargetaction="hide" aria-label="Close help">×</button>
       </div>
-      <p>Watch the robot pick up objects, inspect them and return them to the conveyor.</p>
+      <p>Click a title or its model to open a project. The blue row follows the object held by the gripper when its project is available.</p>
       <p>Drag to look around. Select View for camera, zoom, depth and playback controls. Choose ↺ to reset the camera. Grip reruns this pick in MuJoCo at the selected force per finger. A dropped object pauses the trial. Play retries at 5 N.</p>
       <p>Press the red switch or D in the scene to sweep the table and dance. Press again to reset. The simulated Franka Emika Panda tracks the conveyor, selects opposing contact points on each model, turns it to show the sides and underside to the tripod camera (View → Scan camera) and puts it back on the moving belt.</p>
       <p>Dimensions describe the scaled models. The D405 nominal mass is 58 g. Other masses and friction coefficients are estimates, except the Crazyflie mass from its robot model.</p>
       <p>Space pauses or resumes the conveyor. Use the arrow keys to orbit and + or − to zoom.</p>
     </div>`;
+  const projects = [...original.querySelectorAll('a')].map(a => ({
+    id:Number(a.dataset.model), name:a.getAttribute('aria-label'), href:a.getAttribute('href')
+  }));
+  if (!projects.length) return;
+  const rows=new Map();
   const map=document.createElement('div');
   map.className='vector-map';
   map.innerHTML=`<div class="space">
@@ -39,7 +44,7 @@
     <div class="lens"><button type="button" data-zoom="-.13" aria-label="Zoom in">+</button><button type="button" data-zoom=".13" aria-label="Zoom out">−</button></div>
     </div>
     <div class="stage">
-    <canvas class="scene loading" tabindex="0" aria-label="Drag to orbit, use plus or minus to zoom, or press Space to play."></canvas>
+    <canvas class="scene loading" tabindex="0" aria-label="Select a project from the list or the 3D scene. Drag to orbit, use plus or minus to zoom, or press Space to play."></canvas>
     <canvas class="axes" width="144" height="144" aria-hidden="true"></canvas>
     </div>
     <div class="transport" id="playback-tools">
@@ -97,15 +102,32 @@
     party.setAttribute('aria-pressed',String(show>=0));
   }
   labelSwitch();
-  let hitMap=null;
-  function pickSwitch(e){
-    if(!hitMap)return -1;
+  function info(i){
+    const {name,g,mu,mm}=pandaCell.props[i],cellScale=pandaCell.catalog[i].scale;
+    return (name+' · '+g+' g')+'\n'+mm.map(v=>Math.round(v*cellScale)).join(' × ')+' mm · μ '+mu+' (sim)';
+  }
+  let hitMap=null,held=-1;
+  function pickProject(e){
     const rect=canvas.getBoundingClientRect();
-    const x=Math.floor((e.clientX-rect.left)*canvas.width/rect.width);
-    const y=Math.floor((e.clientY-rect.top)*canvas.height/rect.height);
-    if(x<0||x>=canvas.width||y<0||y>=canvas.height)return -1;
-    if(hitMap[y*canvas.width+x]===2)return -2;
-    return -1;
+    let w=canvas.width,h=canvas.height;
+    let x=Math.floor((e.clientX-rect.left)*w/rect.width);
+    let y=Math.floor((e.clientY-rect.top)*h/rect.height);
+    if(x<0||x>=w||y<0||y>=h)return -1;
+    const radius=Math.ceil((e.pointerType==='touch'?9:4)*w/rect.width);
+    if(!hitMap)return -1;
+    const hit=hitMap[y*w+x];
+    if(hit===2)return -2;
+    if(show>=pandaCell.lead)return -1;
+    if(rows.has(hit-8))return hit-8;
+    if(hit!==0&&hit!==6)return -1;
+    let nearest=-1,best=radius*radius;
+    for(let v=Math.max(0,y-radius);v<=Math.min(h-1,y+radius);v++){
+      for(let u=Math.max(0,x-radius);u<=Math.min(w-1,x+radius);u++){
+        const id=hitMap[v*w+u]-8,d=(u-x)**2+(v-y)**2;
+        if(rows.has(id)&&d<best){nearest=id;best=d}
+      }
+    }
+    return nearest;
   }
   const home={yaw:.305,pitch:.598,dist:1.69};
   const clamp=(x,a,b)=>Math.min(b,Math.max(a,x));
@@ -114,6 +136,16 @@
   const camera=space.querySelector('select');
   const modes=[...space.querySelectorAll('[data-mode]')];
   let view={...home},mode='rgb',step=0,playing=false,drag;
+  const list=document.createElement('ul');
+  list.className='folder-list';list.setAttribute('aria-label','Projects');
+  projects.forEach(p=>{
+    const i=p.id;
+    const item=document.createElement('li'),link=document.createElement('a');
+    link.href=p.href;link.textContent=p.name;
+    link.style.setProperty('--project-icon',(i*100/15)+'%');
+    rows.set(i,item);item.append(link);list.append(item);
+    link.setAttribute("aria-description",info(i));
+  });
   function drawAxes({yaw,pitch}){
     const c=Math.cos(yaw),s=Math.sin(yaw),a=Math.cos(pitch),b=Math.sin(pitch);
     axes.clearRect(0,0,144,144);axes.font='bold 24px Arial';axes.textAlign='center';
@@ -136,8 +168,14 @@
   function status(c){
     displayed=c?c.time:0;
     grip.disabled=testing||!c;
+    const id=c?.id??-1;
+    if(held!==id){
+      rows.get(held)?.classList.remove('selected');
+      rows.get(id)?.classList.add('selected');
+      held=id;
+    }
     const stage=c?c.stage:show<pandaCell.lead?'Reach':show<pandaCell.clear?'Sweep':show<pandaCell.beat?'Return':'Dance';
-    const message=c?.failed?'Grip lost · Play to retry at 5 N':show>=0?stage:'Drag to orbit · Press the red button to make the robot dance';
+    const message=c?.failed?'Grip lost · Play to retry at 5 N':show>=0?stage:rows.has(id)?stage+' · '+rows.get(id).textContent:'Click an object or title to open a project';
     if(activity.textContent!==message)activity.textContent=message;
     if(phase.textContent!==stage)phase.textContent=stage;
     play.title=playing?'Pause conveyor':'Resume conveyor';
@@ -309,7 +347,7 @@
   canvas.onpointerdown=e=>{
     if(e.button!==0||drag)return;
     canvas.setPointerCapture(e.pointerId);
-    drag={x:e.clientX,y:e.clientY,...view,id:e.pointerId,picked:pickSwitch(e),moved:false};
+    drag={x:e.clientX,y:e.clientY,...view,id:e.pointerId,picked:pickProject(e),moved:false};
   };
   canvas.onpointermove=e=>{
     if(!drag)return;
@@ -326,6 +364,11 @@
     if(moved||Math.hypot(e.clientX-x,e.clientY-y)>=5){finish();return}
     // The pendant may have moved away from the pointer since press-down.
     if(picked===-2){toggleShow();return}
+    const link=rows.get(picked)?.firstElementChild;
+    if(link){
+      if(e.ctrlKey||e.metaKey)window.open(link.href,'_blank','noopener');
+      else link.click();
+    }
   };
   canvas.onlostpointercapture=canvas.onpointercancel=e=>{
     if(drag&&drag.id===e.pointerId){drag=null;finish()}
@@ -345,8 +388,8 @@
   const expand=host.querySelector('.expand-map');
   const dialog=document.createElement('dialog');
   dialog.className='bench-dialog';
-  dialog.setAttribute('aria-label','Robot Lab');
-  const marker=document.createComment('Robot Lab');
+  dialog.setAttribute('aria-label','Project Explorer');
+  const marker=document.createComment('Project Explorer');
   expand.onclick=()=>{
     if(dialog.open){dialog.close();return}
     host.before(marker);dialog.append(host);dialog.showModal();
@@ -358,7 +401,7 @@
     expand.title='Enlarge viewport';expand.setAttribute('aria-label',expand.title);
     expand.focus({preventScroll:true});
   };
-  host.append(map,pairing);
+  host.append(map,list,pairing);
   original.replaceWith(host);document.body.append(dialog);
   drawAxes(view);
   status(sample(0));
