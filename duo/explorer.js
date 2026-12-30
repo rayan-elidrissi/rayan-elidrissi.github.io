@@ -18,7 +18,7 @@
         <button type="button" popovertarget="explorer-help" popovertargetaction="hide" aria-label="Close help">×</button>
       </div>
       <p>Click a title or its model. The highlighted project is in the gripper.</p>
-      <p>The arms pass models from one gripper to the other over the center of the belt. For a direct move, one arm makes the entire transfer. Neither neighbor of the empty space is picked.</p>
+      <p>The arms pass models from one gripper to the other over the center of the belt. The arms also pick from the bends and the near lane. Each move fills a different slot with a different model from the last move. Neither neighbor of the empty space is picked.</p>
       <p>Press the red button or D to stop everything. Press Play to resume. Drag to orbit, or open View for cameras, speed and playback controls.</p>
       <p>Arm motion follows the Panda joint model. Grasp and release replay MuJoCo contact simulations with estimated friction and model masses.</p>
     </div>`;

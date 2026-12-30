@@ -531,9 +531,9 @@ const mid=.246,enamel=0;
   const active=parts.filter(p=>p.id>=0||p.project!==undefined);
   let cleared=false;
   function pose(step,show,rest,cycle){
-    for(const {id,x,y,z,c,b,quat} of cycle.items){
+    for(const {id,x,y,z,c,b,quat,basis} of cycle.items){
       const [a,i,j,k]=quat||[1,0,0,0],f=2/(a*a+i*i+j*j+k*k);
-      const R=[1-f*(j*j+k*k),f*(i*j-a*k),f*(i*k+a*j),f*(i*j+a*k),1-f*(i*i+k*k),f*(j*k-a*i),f*(i*k-a*j),f*(j*k+a*i),1-f*(i*i+j*j)];
+      const R=basis||[1-f*(j*j+k*k),f*(i*j-a*k),f*(i*k+a*j),f*(i*j+a*k),1-f*(i*i+k*k),f*(j*k-a*i),f*(i*k-a*j),f*(j*k+a*i),1-f*(i*i+j*j)];
       const spin=id===7?-.78:0,C=cos(spin),S=sin(spin);
       const transform=(v,l,out,w,X,Y,Z)=>{
         const A=C*v[l]-S*v[l+1],B=S*v[l]+C*v[l+1],D=v[l+2];
