@@ -5,6 +5,7 @@
   const base = new URL('assets/mosaic/', document.currentScript.src);
   const available = [];
   const waiting = new Set();
+  let onReady = null;
   let started = false;
 
   function fill() {
@@ -15,6 +16,7 @@
       frame.replaceChildren(available.shift());
       if (old.complete && old.naturalWidth) available.push(old);
     }
+    if (onReady && available.length) onReady();
   }
 
   function preload() {
@@ -56,6 +58,55 @@
     first.addEventListener('error', swap, {once:true});
     if (first.complete && !first.naturalWidth) swap();
   }
+
+// Give touch users one example of the tap interaction per page load.
+  const touch = matchMedia('(hover: none) and (pointer: coarse) and (prefers-reduced-motion: no-preference)');
+  if (touch.matches && frames.length > 1 && 'IntersectionObserver' in window) {
+    const frame = frames[1];
+    const first = frame.firstElementChild;
+    let visible = false, timer;
+    const observer = new IntersectionObserver(([entry]) => {
+      visible = entry.intersectionRatio >= 0.6;
+      schedule();
+    }, {threshold: 0.6});
+
+    function cancel() {
+      clearTimeout(timer);
+      observer.disconnect();
+      first.removeEventListener('load', schedule);
+      document.removeEventListener('visibilitychange', schedule);
+      box.removeEventListener('click', cancel, true);
+      onReady = null;
+    }
+
+    function schedule() {
+      clearTimeout(timer);
+      if (!visible || document.hidden || !first.naturalWidth || !available.length) return;
+      timer = setTimeout(() => {
+        if (!onReady || !visible || document.hidden || !touch.matches ||
+            !available.length || frame.firstElementChild !== first) return;
+        cancel();
+        const overlay = first.cloneNode(false);
+        waiting.add(frame);
+        fill();
+        if (!overlay.animate) return;
+        overlay.setAttribute('aria-hidden', 'true');
+        overlay.style.cssText += ';position:absolute;inset:0;pointer-events:none';
+        frame.append(overlay);
+        const fade = overlay.animate([{opacity: 1}, {opacity: 0}], {
+          duration: 360, easing: 'ease-in-out'
+        });
+        fade.onfinish = fade.oncancel = () => overlay.remove();
+      }, 850);
+    }
+
+    onReady = schedule;
+    first.addEventListener('load', schedule);
+    box.addEventListener('click', cancel, true);
+    document.addEventListener('visibilitychange', schedule);
+    observer.observe(box);
+  }
+
 
   if ('IntersectionObserver' in window) {
     const watch = new IntersectionObserver(([entry]) => {
