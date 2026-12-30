@@ -1,0 +1,37 @@
+.project-post .meta{margin-bottom:7px}
+.project-post .sources{display:flex;gap:5px 17px;flex-wrap:wrap;margin:0 0 22px;font:15px/1.4 'Courier New',monospace}
+.project-post .opening{font-size:1.1em;line-height:1.4}
+.project-post p{margin-bottom:1em}
+.project-post main > table{width:100%;border-collapse:collapse;margin:22px 0;font-size:17px;line-height:1.35}
+.project-post main > table th,.project-post main > table td{text-align:left;vertical-align:top;padding:9px 10px;border-bottom:1px solid #c9c9d0}
+.project-post main > table th{background:#f3f3f6;color:#000066}
+.project-post .equation{padding:12px 0;text-align:center;color:#000066;font-size:1.1em}
+.project-post .instrument{max-width:560px;margin:auto}
+@media(max-width:540px){
+ .project-post main > table{font-size:15px}
+ .project-post main > table td,.project-post main > table th{padding:7px 4px}
+ .project-post .sources{font-size:14px}
+ .project-post .instrument #coords{display:none}
+ .project-post .instrument .panel{justify-content:center}
+}
+.project-post .kind{font:14px/1.45 'Courier New',monospace;color:#000066;margin:0 0 8px!important}
+.project-post pre{background:#f3f3f6;border-left:3px solid #000066;padding:12px 15px;margin:22px 0;overflow-x:auto;font:14px/1.5 'Courier New',monospace}
+.project-post code{font:.84em 'Courier New',monospace;overflow-wrap:anywhere}.project-post pre code{font:inherit;overflow-wrap:normal;white-space:pre}
+.project-post pre *{overflow-wrap:normal}
+.project-post .wide{overflow-x:auto}
+.project-post .small{font-size:16px;line-height:1.45;color:#333}
+.project-post .refs{font-size:16px;line-height:1.45;padding-left:24px}.project-post .refs li{margin-bottom:6px}
+.project-post main{min-width:0}.project-post td.n,.project-post th.n{text-align:right!important}.project-post td.n{white-space:nowrap}
+.lab .ylab{margin:16px 0 2px;font-size:15px;color:#333}
+.lab .plot{cursor:pointer}
+.lab .xlab{font-size:14px}
+.lab label.pick{display:block;margin-top:8px;font-size:15px}
+.lab .pick output{float:none;font-weight:bold}
+.lab .read{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px;margin-top:10px}
+.lab .read div{background:#fff;border-top:4px solid var(--ink);padding:10px 12px}
+.lab .read span{display:block;font-size:14px;color:#444;min-height:2.6em}
+.lab .read b{font:300 27px/1.2 Plate,Arial,sans-serif;color:var(--ink)}
+.lab .read small{margin-left:7px;color:#555;font-size:13px}
+.lab .plate{border:0;padding:0;background:none}
+@media(max-width:600px){.project-post{width:100%;min-width:0;box-sizing:border-box}.project-post main>table{display:block;overflow-x:auto}.project-post main>pre{max-width:100%;box-sizing:border-box}.project-post .equation{overflow-x:auto;font-size:1em}.lab .read{grid-template-columns:1fr 1fr}.lab svg text{font-size:20px}.lab svg .xlab{display:none}.project-post pre{font-size:12.5px;padding:10px}}
+@media(min-width:1040px){.project-post figure.image{margin-inline:-40px}}

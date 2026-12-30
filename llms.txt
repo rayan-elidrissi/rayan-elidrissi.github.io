@@ -1,0 +1,19 @@
+# Rayan El Idrissi
+
+> Research and engineering portfolio. See each article for authorship, methods and limitations.
+
+## Projects
+
+- [VIBE](https://rayan-elidrissi.github.io/articles/vibe/) — When two hands cross, which one is which?
+- [Craft annotation](https://rayan-elidrissi.github.io/articles/craft/) — How do you annotate a goldsmith’s touch?
+- [Cache placement](https://rayan-elidrissi.github.io/articles/cache/) — Which edge node should keep the next copy?
+- [S1 at Pulsar Robotics](https://rayan-elidrissi.github.io/articles/pulsar/) — Can a robot reuse a skill after an arm swap?
+- [Crowd localization](https://rayan-elidrissi.github.io/articles/crowd/) — A crowd count can be right for the wrong reasons
+- [Population dynamics](https://rayan-elidrissi.github.io/articles/population/) — What changed between two mosquito surveys?
+- [3D hand reconstruction](https://rayan-elidrissi.github.io/articles/hand/) — How far does a hand move while a model runs?
+- [SIRIUS](https://rayan-elidrissi.github.io/articles/sirius/) — When does a file become part of a dataset?
+- [GPU memory placement](https://rayan-elidrissi.github.io/articles/memory/) — Which tensor earns its place in GPU memory?
+
+## Index
+
+- [Project metadata and results](https://rayan-elidrissi.github.io/projects.json)

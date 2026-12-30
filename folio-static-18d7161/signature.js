@@ -7,6 +7,7 @@
   const waiting = new Set();
   let onReady = null;
   let started = false;
+  let replenish = () => {};
 
   function fill() {
     for (const frame of waiting) {
@@ -14,7 +15,8 @@
       waiting.delete(frame);
       const old = frame.firstElementChild;
       frame.replaceChildren(available.shift());
-      if (old.complete && old.naturalWidth) available.push(old);
+      replenish();
+      if (old.complete && old.naturalWidth) { old.loading = 'eager'; available.push(old); }
     }
     if (onReady && available.length) onReady();
   }
@@ -28,35 +30,51 @@
       const j = Math.floor(Math.random() * (i + 1));
       [files[i], files[j]] = [files[j], files[i]];
     }
-    for (const [file, alt = ''] of files) {
+    // Load two alternates ahead. Each swap requests at most one more.
+    function fetchNext() {
+      if (!files.length) return;
+      const [file, alt = ''] = files.pop();
       const img = new Image();
       img.alt = alt;
       img.draggable = false;
       img.fetchPriority = 'low';
       img.onload = () => {
+        img.onload = img.onerror = null;
         available.push(img);
         fill();
       };
+      img.onerror = fetchNext;
       img.src = new URL(file, base).href;
     }
+    replenish = fetchNext;
+    fetchNext();
+    fetchNext();
   }
 
+  // Swapping the image can fire new boundary events under a stationary
+  // cursor. Only physical movement into a different frame advances it.
+  let hovered = null;
+  box.addEventListener('pointerleave', () => { hovered = null; });
+  box.addEventListener('pointermove', event => {
+    if (event.pointerType !== 'mouse') return;
+    const frame = event.target.closest('button');
+    if (hovered === frame) return;
+    hovered = frame;
+    if (frame) swap(frame);
+  });
+  function swap(frame) {
+    waiting.add(frame);
+    preload();
+    fill();
+  }
   for (const frame of frames) {
-    const swap = () => {
-      waiting.add(frame);
-      preload();
-      fill();
-    };
     frame.disabled = false;
-    frame.addEventListener('pointerenter', e => {
-      if (e.pointerType === 'mouse') swap();
-    });
     frame.addEventListener('click', e => {
-      if (!e.detail || e.pointerType !== 'mouse') swap();
+      if (!e.detail || e.pointerType !== 'mouse') swap(frame);
     });
     const first = frame.firstElementChild;
-    first.addEventListener('error', swap, {once:true});
-    if (first.complete && !first.naturalWidth) swap();
+    first.addEventListener('error', () => swap(frame), {once:true});
+    if (first.complete && !first.naturalWidth) swap(frame);
   }
 
 // Give touch users one example of the tap interaction per page load.

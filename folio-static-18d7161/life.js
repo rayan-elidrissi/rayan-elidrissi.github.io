@@ -64,5 +64,17 @@
 
   pattern.onclick = seed;
   seed();
-  setInterval(step, 145);
+  const reduced = matchMedia('(prefers-reduced-motion: reduce)');
+  let visible = !('IntersectionObserver' in window), timer;
+  function sync(){
+    clearInterval(timer);
+    if (visible && !document.hidden && !reduced.matches) timer = setInterval(step, 145);
+  }
+  if (!visible) new IntersectionObserver(([entry]) => {
+    visible = entry.isIntersecting;
+    sync();
+  }).observe(pattern);
+  reduced.addEventListener('change',sync);
+  document.addEventListener('visibilitychange',sync);
+  sync();
 })();

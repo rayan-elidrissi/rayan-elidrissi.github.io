@@ -1,0 +1,175 @@
+{
+  "author": "Rayan El Idrissi",
+  "portfolio": "https://rayan-elidrissi.github.io/",
+  "projects": [
+    {
+      "name": "VIBE",
+      "url": "https://rayan-elidrissi.github.io/articles/vibe/",
+      "title": "When two hands cross, which one is which?",
+      "overview": "Cross your hands in front of a webcam, then separate them. A tracker can draw a perfect box around each hand and still swap left and right. Alina Glushkova and I built VIBE to compare what vision models see in the same clip. This post isolates the failure that its accuracy scores hide. With identical detections, a tracker that predicts motion kept both identities in 96% of crossings and only 49% of the clips where the hands touched and went back.",
+      "context": "Rayan El Idrissi and Alina Glushkova · Mines Paris – PSL · IHM 2025 · Tracking experiment added December 2026",
+      "results": [
+        {
+          "label": "Raw results",
+          "url": "https://rayan-elidrissi.github.io/articles/vibe/lab/results/vibe.json"
+        }
+      ]
+    },
+    {
+      "name": "Craft annotation",
+      "url": "https://rayan-elidrissi.github.io/articles/craft/",
+      "title": "How do you annotate a goldsmith’s touch?",
+      "overview": "A pair of pliers changes direction against a ring. That instant is what a student needs to replay. At Mines Paris – PSL I built video annotation tools that use vision-language models to help craft instructors mark such moments. Locating the turn depends first on what you measure the motion against. When both hands drift by only 2 mm, tracking the pliers in the image isolates the turn in 18% of simulated clips. Tracking them relative to the other hand does so in 99%.",
+      "context": "Rayan El Idrissi · Mines Paris – PSL · 2025 · Signal study, December 2026",
+      "results": [
+        {
+          "label": "Results",
+          "url": "https://rayan-elidrissi.github.io/articles/craft/lab/results/craft.json"
+        },
+        {
+          "label": "Raw results",
+          "url": "https://rayan-elidrissi.github.io/articles/craft/lab/results/craft.json"
+        }
+      ]
+    },
+    {
+      "name": "Cache placement",
+      "url": "https://rayan-elidrissi.github.io/articles/cache/",
+      "title": "Which edge node should keep the next copy?",
+      "overview": "An accurate forecast of tomorrow’s most popular file can still waste storage on a device where nobody asks for it. Farah Ait Salaht, Laëtitia Della Maestra and I designed a caching scheme for edge networks in which nodes share what they learn about demand. Replaying it in simulation shows who pays when sharing goes too far. With fully local tastes, a shared forecast took the three quietest nodes from a 46% hit rate to 20%, below a plain LRU cache at 30%.",
+      "context": "Rayan El Idrissi, Farah Ait Salaht and Laëtitia Della Maestra · ESILV · De Vinci Research Day, 4 March 2025 · Replay study by Rayan El Idrissi, December 2026",
+      "results": [
+        {
+          "label": "Results",
+          "url": "https://rayan-elidrissi.github.io/articles/cache/lab/results/cache.json"
+        },
+        {
+          "label": "Results",
+          "url": "https://rayan-elidrissi.github.io/articles/cache/lab/results/cache.json"
+        },
+        {
+          "label": "Learned results",
+          "url": "https://rayan-elidrissi.github.io/articles/cache/lab/results/cache_learned.json"
+        }
+      ]
+    },
+    {
+      "name": "S1 at Pulsar Robotics",
+      "url": "https://rayan-elidrissi.github.io/articles/pulsar/",
+      "title": "Can a robot reuse a skill after an arm swap?",
+      "overview": "At Pulsar Robotics we built S1 around a modular core so that an operator could change its limbs and tools. That raises a question for anyone training policies on it. If the forearm gets 10% longer, how many new demonstrations does a pick-and-place skill need? In simulation the answer was zero, provided the controller knew the new length to within about 8 mm. With the old length in the model, the same policy missed every single part.",
+      "context": "Rayan El Idrissi · Pulsar Robotics · Former co-founder and Chief Science Officer · 2026",
+      "results": [
+        {
+          "label": "Results",
+          "url": "https://rayan-elidrissi.github.io/articles/pulsar/lab/results/pulsar.json"
+        },
+        {
+          "label": "Results",
+          "url": "https://rayan-elidrissi.github.io/articles/pulsar/lab/results/pulsar.json"
+        },
+        {
+          "label": "Bend results",
+          "url": "https://rayan-elidrissi.github.io/articles/pulsar/lab/results/pulsar_bend.json"
+        }
+      ]
+    },
+    {
+      "name": "Crowd localization",
+      "url": "https://rayan-elidrissi.github.io/articles/crowd/",
+      "title": "A crowd count can be right for the wrong reasons",
+      "overview": "I trained a small point-based crowd counter and kept only the images where its count was right to within one person. Those images still contained nine localisation mistakes each. The model had missed some heads, invented as many others, and the errors cancelled. I came to this through P2PNet, a method that predicts one point per head. Its central idea, giving each person exactly one prediction, turns out to be worth far more than cleaning up duplicates afterwards.",
+      "context": "Rayan El Idrissi · Computer vision · P2PNet study · December 2026",
+      "results": [
+        {
+          "label": "Results",
+          "url": "https://rayan-elidrissi.github.io/articles/crowd/lab/results/crowd.json"
+        },
+        {
+          "label": "Raw results",
+          "url": "https://rayan-elidrissi.github.io/articles/crowd/lab/results/crowd.json"
+        }
+      ]
+    },
+    {
+      "name": "Population dynamics",
+      "url": "https://rayan-elidrissi.github.io/articles/population/",
+      "title": "What changed between two mosquito surveys?",
+      "overview": "In week 30 of 2024, the City of Chicago’s mosquito survey recorded 987 mosquitoes. A week later it recorded 2,728. The count rose by a factor of 2.8. Once I account for the number of samples and the noise of trapping, my estimate for the change in density is 1.6, with a 90% interval from 1.03 to 2.41. The mosquitoes probably increased. The data give only a one in five chance that they doubled.",
+      "context": "Rayan El Idrissi · Mathematical modelling · Field observations · December 2026",
+      "results": [
+        {
+          "label": "Results",
+          "url": "https://rayan-elidrissi.github.io/articles/population/lab/results/population.json"
+        },
+        {
+          "label": "Raw results",
+          "url": "https://rayan-elidrissi.github.io/articles/population/lab/results/population.json"
+        }
+      ]
+    },
+    {
+      "name": "3D hand reconstruction",
+      "url": "https://rayan-elidrissi.github.io/articles/hand/",
+      "title": "How far does a hand move while a model runs?",
+      "overview": "A camera delivers a frame every 8.3 milliseconds. A hand model needs 9. That gap of 0.7 ms looks harmless. If the system processes every frame, the pose on screen is more than 400 ms old after five seconds, and 3.5 cm from the real hand. If it skips to the newest frame, the pose is 17 ms old and 5 mm away. I had designed a benchmark for 3D hand reconstruction on Snapdragon hardware. This laptop version shows why accuracy, latency and scheduling must be measured together.",
+      "context": "Rayan El Idrissi · On-device inference · 3D hand reconstruction · December 2026",
+      "results": [
+        {
+          "label": "Results",
+          "url": "https://rayan-elidrissi.github.io/articles/hand/lab/results/hand.json"
+        },
+        {
+          "label": "Raw results",
+          "url": "https://rayan-elidrissi.github.io/articles/hand/lab/results/hand.json"
+        }
+      ]
+    },
+    {
+      "name": "SIRIUS",
+      "url": "https://rayan-elidrissi.github.io/articles/sirius/",
+      "title": "When does a file become part of a dataset?",
+      "overview": "At a Sui Foundation hackathon, Ali B. and I built SIRIUS, a versioning layer for datasets. Commits live on the Sui blockchain, file contents on Walrus storage. The contract refuses a commit whose parent is out of date, so two people should not be able to overwrite each other. Replaying our code in all 20 orders in which two commits can interleave showed otherwise. In 6 of them, one person’s edit silently replaced the other’s. In all 20, files vanished from the dataset. A fix brings both to zero, and the counts are the same on a private Sui network running the real contract. That network also exposed a bug my first tests had hidden: the permission check refused everyone. The fixed version also speaks the interface Sui uses today, which the original did not.",
+      "context": "Rayan El Idrissi · SIRIUS, built with Ali B. · Sui Foundation hackathon · Consistency audit, December 2026",
+      "results": [
+        {
+          "label": "Results",
+          "url": "https://rayan-elidrissi.github.io/articles/sirius/lab/results/sirius_localnet.json"
+        },
+        {
+          "label": "Results with the real contract",
+          "url": "https://rayan-elidrissi.github.io/articles/sirius/lab/results/sirius_localnet.json"
+        },
+        {
+          "label": "Results with a simulated node",
+          "url": "https://rayan-elidrissi.github.io/articles/sirius/lab/results/sirius_code.json"
+        },
+        {
+          "label": "Simulation results",
+          "url": "https://rayan-elidrissi.github.io/articles/sirius/lab/results/sirius.json"
+        }
+      ]
+    },
+    {
+      "name": "GPU memory placement",
+      "url": "https://rayan-elidrissi.github.io/articles/memory/",
+      "title": "Which tensor earns its place in GPU memory?",
+      "overview": "Training a network stores activations on the way forward and reads them on the way back. When they do not fit, some can wait in host memory. I spent my effort on choosing which ones to move. On a synthetic schedule, that choice hardly mattered. Fetching them early did, and cut the cost at 80% of the memory from 29% to 1%. Then I trained real networks. Moving activations early was still far better than PyTorch’s built-in option, and throwing them away to compute them again was usually better than both.",
+      "context": "Rayan El Idrissi · Systems · December 2026",
+      "results": [
+        {
+          "label": "Results",
+          "url": "https://rayan-elidrissi.github.io/articles/memory/lab/results/memory.json"
+        },
+        {
+          "label": "Results",
+          "url": "https://rayan-elidrissi.github.io/articles/memory/lab/results/memory.json"
+        },
+        {
+          "label": "Training results",
+          "url": "https://rayan-elidrissi.github.io/articles/memory/lab/results/memory_train.json"
+        }
+      ]
+    }
+  ]
+}
