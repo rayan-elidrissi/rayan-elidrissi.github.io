@@ -17,10 +17,10 @@
       <div class="explorer-title"><strong id="explorer-help-title">Project Explorer help</strong>
         <button type="button" popovertarget="explorer-help" popovertargetaction="hide" aria-label="Close help">×</button>
       </div>
-      <p>Click a project title or its model. The highlighted row follows the two grippers.</p>
-      <p>The two Panda arms lift a model directly off the moving belt and place it in the green slot. The spot it leaves becomes the next target.</p>
-      <p>Drag to orbit, use + and − to zoom or select View for cameras, render modes and speed. Space pauses playback. The red button or D switches the transfer motion.</p>
-      <p>This is a kinematic simulation. Each gripper adjusts its opening to the depth of the model.</p>
+      <p>Click a title or its model. The highlighted project is in the gripper.</p>
+      <p>One arm picks a random reachable model and fills the empty space. Both neighbors of the gap stay on the belt.</p>
+      <p>Press the red button or D to stop everything. Press Play to resume. Drag to orbit, or open View for cameras, speed and playback controls.</p>
+      <p>Arm motion follows the Panda joint model. Grasp and release replay MuJoCo contact simulations with estimated friction and model masses.</p>
     </div>`;
   const projects = [...original.querySelectorAll('a')].map((a,i) => ({id:Number(a.dataset.model??i),
     name: a.getAttribute('aria-label'), href: a.getAttribute('href')
@@ -74,29 +74,11 @@
   const party=document.createElement('button');
   party.type='button';party.className='stage-switch';party.textContent='●';
   host.querySelector('.view-tools').before(party);
-  let show=-1,clock=0,elapsed=0,visible=false;
+  let clock=0,visible=false,stopped=false;
   const reduced=window.matchMedia('(prefers-reduced-motion: reduce)');
-  // Free decay after a push. The pivot is 2.115 m above the table,
-  // the centre of the pendant is at 0.674 m. No continuous forcing.
-  const gravityOverLength=9.81/1.441,decay=.52;
-  const frequency=Math.sqrt(gravityOverLength-decay*decay);
-  let stopAngle=0,stopSpeed=0;
-  function advanceSwitch(dt){
-    if(reduced.matches){stopAngle=stopSpeed=0;return}
-    const c=Math.cos(frequency*dt),s=Math.sin(frequency*dt)/frequency;
-    const envelope=Math.exp(-decay*dt),x=stopAngle,v=stopSpeed;
-    stopAngle=envelope*(x*c+(v+decay*x)*s);
-    stopSpeed=envelope*(v*c-(gravityOverLength*x+decay*v)*s);
-    if(Math.hypot(stopAngle,stopSpeed/frequency)<.0002)stopAngle=stopSpeed=0;
-  }
-  function pushSwitch(){
-    if(!reduced.matches)stopSpeed=Math.max(-.19,stopSpeed-.155);
-  }
-  function labelSwitch(){
-    party.title=show<0?'Wave on transfer (D)':'Normal transfer (D)';
-    party.setAttribute('aria-label',party.title);
-    party.setAttribute('aria-pressed',String(show>=0));
-  }
+  party.title='Stop simulation (D)';
+  party.setAttribute('aria-label',party.title);
+  function labelSwitch(){party.setAttribute('aria-pressed',String(stopped))}
   function info(i){return pandaCell.props[i].name}
   let hitMap=null,held=-1;
   function pickProject(e){
@@ -158,9 +140,9 @@
   const phase=space.querySelector('.phase');
   const previous=space.querySelector('.previous'),next=space.querySelector('.next'),rewind=space.querySelector('.restart');
   // One clock keeps the belt and the scan cycle in sync.
-  const {sample,total,period}=createBeltPolicy(pandaCell);
-  let displayed=0,refine,serial=0,visibleID=-1,pending=null,local,pausedAt=0,wave=0;
-  step=.30*period;playing=!reduced.matches;labelSwitch();
+  const {sample,period}=createBeltPolicy(pandaCell);
+  let displayed=0,refine,serial=0,visibleID=-1,pending=null,local,pausedAt=0;
+  step=.36*period;playing=!reduced.matches;labelSwitch();
   function status(c){
     displayed=c.time;
     if(held!==c.id){
@@ -168,7 +150,7 @@
       held=c.id;rows.get(held)?.classList.add('selected');
     }
     const title=rows.get(held)?.textContent;
-    const message=c.stage+' · '+(title||'Green slot marks the destination');
+    const message=stopped?'Stopped · Press Play to resume':(c.right?'Right':'Left')+' arm · '+c.stage+(title?' · '+title:'');
     if(activity.textContent!==message)activity.textContent=message;
     if(phase.textContent!==c.stage)phase.textContent=c.stage;
     play.title=playing?'Pause conveyor':'Resume conveyor';
@@ -303,8 +285,8 @@
   function draw(motion){
     const moving=drag?.moved;
     const width=studio?clamp(Math.round(space.clientWidth*(motion?(moving?1:scale):2)),motion?400:640,motion?(moving?880:1240):1600):motion?clamp(space.clientWidth,300,414):clamp(Math.round(space.clientWidth*1.95),690,1460);
-const cycle=sample(step,wave);
-    submit({...view,autoScale:motion&&!moving,id:++serial,width,height:Math.round(width*310/360),mode,step:0,motion,show:-1,cycle,stopAngle:reduced.matches?0:stopAngle});
+const cycle=sample(step);
+    submit({...view,autoScale:motion&&!moving,id:++serial,width,height:Math.round(width*310/360),mode,step:0,motion,show:-1,cycle,stopAngle:0});
   }
   function finish(){
     clearTimeout(refine);
@@ -312,26 +294,31 @@ const cycle=sample(step,wave);
   }
   function redraw(){draw(true);finish()}
   function seek(n,resume=false){
-    playing=resume;step=(n+total)%total;pending=null;pausedAt=serial+1;
+    stopped=false;labelSwitch();playing=resume;step=Math.max(0,n);pending=null;pausedAt=serial+1;
     clock=performance.now();redraw();wake();
   }
   function setPlay(active){seek(displayed,active)}
-  function toggleShow(){pushSwitch();show=show<0?0:-1;labelSwitch();wake()}
-  party.onclick=toggleShow;
+  function emergencyStop(){
+    playing=false;stopped=true;step=displayed;
+    cancelAnimationFrame(frameId);frameId=0;
+    clearTimeout(refine);pausedAt=serial+1;pending=queued=null;
+    labelSwitch();status(sample(step));
+  }
+  party.onclick=emergencyStop;
   let frameId=0;
   function wake(){
-    if(!frameId&&visible&&!document.hidden&&(playing||stopSpeed||stopAngle))
+    if(!frameId&&visible&&!document.hidden&&(playing))
       frameId=requestAnimationFrame(tick);
   }
   function tick(now){
     frameId=0;
-    if(!visible||document.hidden)return;
+    if(!visible||document.hidden||!playing)return;
     const dt=Math.min(250,now-clock);
     if(dt>=1000/36){
-      clock=now;advanceSwitch(dt/1000);
+      clock=now;
       if(playing){
-        step=(step+dt/50*Number(speed.value))%total;
-        wave=clamp(wave+(show<0?-1:1)*dt/1200,0,1);
+        step+=dt/50*Number(speed.value);
+        
       }
       draw(true);
     }
@@ -366,7 +353,7 @@ const cycle=sample(step,wave);
   canvas.onpointerdown=e=>{
     if(e.button!==0||drag)return;
     canvas.setPointerCapture(e.pointerId);
-    drag={x:e.clientX,y:e.clientY,...view,id:e.pointerId,picked:playing||show>=0||stopSpeed?pickProject(e):null,moved:false};
+    drag={x:e.clientX,y:e.clientY,...view,id:e.pointerId,picked:playing?pickProject(e):null,moved:false};
   };
   canvas.onpointermove=e=>{
     if(!drag)return;
@@ -383,7 +370,7 @@ const cycle=sample(step,wave);
     if(moved||Math.hypot(e.clientX-x,e.clientY-y)>=5){finish();return}
     // The pendant may have moved away from the pointer since press-down.
     const picked=pressed??pickProject(e);
-    if(picked===-2){toggleShow();return}
+    if(picked===-2){emergencyStop();return}
     if(picked>=0){
       const link=rows.get(picked).firstElementChild;
       if(e.ctrlKey||e.metaKey)window.open(link.href,'_blank','noopener');
@@ -394,7 +381,7 @@ const cycle=sample(step,wave);
     if(drag&&drag.id===e.pointerId){drag=null;finish()}
   };
   canvas.onkeydown=e=>{
-    if(e.key.toLowerCase()==='d'&&!e.ctrlKey&&!e.metaKey&&!e.altKey){e.preventDefault();if(!e.repeat)toggleShow();return}
+    if(e.key.toLowerCase()==='d'&&!e.ctrlKey&&!e.metaKey&&!e.altKey){e.preventDefault();if(!e.repeat)emergencyStop();return}
 
     if(e.key===','||e.key==='.'){e.preventDefault();jog(e.key==='.'?1:-1);return}
     if(e.key===' '){e.preventDefault();if(!e.repeat)setPlay(!playing);return}

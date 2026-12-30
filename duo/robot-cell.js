@@ -63,19 +63,6 @@ function createRobotCell({studio,rest:restPoses,catalog,conveyor,model,locations
     add(-1,m,v,n,t);
   }
   // Mesh indices correspond to the project links in the Work section.
-// Slim comb jaws are rigidly bolted to the four moving fingers.
-  // The second wrist is rotated by pi so the same geometry faces inward.
-  for(const finger of [9,10]){
-    const d=finger===9?1:-1;
-    box(d*.023,.003,.020,.056,.008,.007,12,.0015,finger);
-    box(d*.003,.003,.034,.015,.008,.030,12,.0015,finger);
-    for(const x of [.017,.045]){
-      box(d*x,.001,.049,.0038,.006,.058,12,.001,finger);
-      box(d*x,-.001,.071,.004,.002,.013,2,.0007,finger);
-    }
-    box(d*.031,.0005,.070,.040,.005,.004,2,.0008,finger);
-  }
-
   // Reuse decoded geometry. Only transforms and vertex destinations differ.
   for(const p of parts.slice())parts.push({...p,partner:true});
   const armEnd=parts.length;
@@ -394,15 +381,6 @@ function createRobotCell({studio,rest:restPoses,catalog,conveyor,model,locations
     }
     return {...p,v,n,source:p};
   }));
-const mint=palette.push([64,250,173,.4])-1;
-  const mark=parts.length;
-  for(const side of [-1,1]){
-    box(0,.034*side,.002,.122,.005,.002,mint,.0008);
-    for(const s of [-1,1])box(.059*s,.026*side,.002,.005,.014,.002,mint);
-  }
-  box(0,0,.002,.031,.005,.002,mint);
-  box(0,0,.002,.005,.031,.002,mint);
-  const marker=parts.slice(mark);
   const loads=resting.map((pp,id)=>{
     const lo=[Infinity,Infinity,Infinity],hi=lo.map(x=>-x);
     for(const p of pp)for(let i=0;i<p.v.length;i++){
@@ -420,7 +398,7 @@ const mint=palette.push([64,250,173,.4])-1;
   // Satin graphite deck, inset conveyor and a recessed equipment chassis.
   const shell=palette.push([202,209,209,.36])-1;
   const signal=palette.push([65,255,161,.12])-1;
-const mid=.246,enamel=palette.push([132,155,181,.42])-1;
+const mid=.246,enamel=0;
   box(mid,.265,-.011,1.44,.54,.022,deckFinish,.005);
   box(mid,-.23,-.034,1.44,.56,.046,12,.006);
   box(mid,-.469,-.006,1.44,.074,.012,deckFinish,.004);
@@ -552,21 +530,20 @@ const mid=.246,enamel=palette.push([132,155,181,.42])-1;
   const active=parts.filter(p=>p.id>=0||p.project!==undefined);
   let cleared=false;
   function pose(step,show,rest,cycle){
-function move(pp,X,Y,Z,c,b){
-      for(const p of pp)for(let k=0;k<p.v.length;k+=3){
-        const j=(p.source||p).start*3+k;
-        world[j]=X+c*p.v[k]-b*p.v[k+1];
-        world[j+1]=Y+b*p.v[k]+c*p.v[k+1];
-        world[j+2]=Z+p.v[k+2];
-        normal[j]=c*p.n[k]-b*p.n[k+1];
-        normal[j+1]=b*p.n[k]+c*p.n[k+1];
-        normal[j+2]=p.n[k+2];
+    for(const {id,x,y,z,c,b,quat} of cycle.items){
+      const [a,i,j,k]=quat||[1,0,0,0],f=2/(a*a+i*i+j*j+k*k);
+      const R=[1-f*(j*j+k*k),f*(i*j-a*k),f*(i*k+a*j),f*(i*j+a*k),1-f*(i*i+k*k),f*(j*k-a*i),f*(i*k-a*j),f*(j*k+a*i),1-f*(i*i+j*j)];
+      const spin=id===7?-.78:0,C=cos(spin),S=sin(spin);
+      const transform=(v,l,out,w,X,Y,Z)=>{
+        const A=C*v[l]-S*v[l+1],B=S*v[l]+C*v[l+1],D=v[l+2];
+        const u=R[0]*A+R[1]*B+R[2]*D,t=R[3]*A+R[4]*B+R[5]*D;
+        out[w]=X+c*u-b*t;out[w+1]=Y+b*u+c*t;out[w+2]=Z+R[6]*A+R[7]*B+R[8]*D;
+      };
+      for(const p of loads[id])for(let l=0;l<p.v.length;l+=3){
+        const w=(p.source||p).start*3+l;
+        transform(p.v,l,world,w,x,y,z+.0015);
+        transform(p.n,l,normal,w,0,0,0);
       }
-    }
-    const m=cycle.marker;
-    move(marker,m.x,m.y,0,m.tx,m.ty);
-    for(const {id,x,y,z,c,b} of cycle.items){
-      move(loads[id],x,y,z+.0015,c,b);
     }
     for(const p of active){
       if(p.project!==undefined)continue;
@@ -641,7 +618,7 @@ function move(pp,X,Y,Z,c,b){
   function hash(j){j=Math.imul(j^(j>>>16),0x45d9f3b);j=Math.imul(j^(j>>>16),0x45d9f3b);return ((j^(j>>>16))>>>0)/4294967296}
   function noise(x){let i=floor(x),t=x-i;return hash(i)+(hash(i+1)-hash(i))*t*t*(3-2*t)}
   function render({width,height,yaw,pitch,dist,eye,step,motion,mode,show=-1,rest=-1,cycle=null,beltTime=0,stopAngle=0}){
-    const keyframe=cycle?cycle.time+'_'+cycle.blend:show>=0?500+show:rest>=0?200+rest:step;
+    const keyframe=cycle?cycle.time:show>=0?500+show:rest>=0?200+rest:step;
     const moved=lastStep!==keyframe,swung=lastAngle!==stopAngle;
     if(moved||swung){
       if(lastStep!==keyframe){
