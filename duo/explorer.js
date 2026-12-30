@@ -18,7 +18,7 @@
         <button type="button" popovertarget="explorer-help" popovertargetaction="hide" aria-label="Close help">×</button>
       </div>
       <p>Click a title or its model. The highlighted project is in the gripper.</p>
-      <p>One arm picks a random reachable model and fills the empty space. Both neighbors of the gap stay on the belt.</p>
+      <p>The arms pass models from one gripper to the other over the center of the belt. For a direct move, one arm makes the entire transfer. Neither neighbor of the empty space is picked.</p>
       <p>Press the red button or D to stop everything. Press Play to resume. Drag to orbit, or open View for cameras, speed and playback controls.</p>
       <p>Arm motion follows the Panda joint model. Grasp and release replay MuJoCo contact simulations with estimated friction and model masses.</p>
     </div>`;
@@ -142,7 +142,7 @@
   // One clock keeps the belt and the scan cycle in sync.
   const {sample,period}=createBeltPolicy(pandaCell);
   let displayed=0,refine,serial=0,visibleID=-1,pending=null,local,pausedAt=0;
-  step=.36*period;playing=!reduced.matches;labelSwitch();
+  step=.285*period;playing=!reduced.matches;labelSwitch();
   function status(c){
     displayed=c.time;
     if(held!==c.id){
@@ -150,7 +150,7 @@
       held=c.id;rows.get(held)?.classList.add('selected');
     }
     const title=rows.get(held)?.textContent;
-    const message=stopped?'Stopped · Press Play to resume':(c.right?'Right':'Left')+' arm · '+c.stage+(title?' · '+title:'');
+    const message=stopped?'Stopped · Press Play to resume':(c.relay?(c.right?'Right to left':'Left to right'):(c.right?'Right arm':'Left arm'))+' · '+c.stage+(title?' · '+title:'');
     if(activity.textContent!==message)activity.textContent=message;
     if(phase.textContent!==c.stage)phase.textContent=c.stage;
     play.title=playing?'Pause conveyor':'Resume conveyor';
