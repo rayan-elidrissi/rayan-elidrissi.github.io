@@ -1,19 +1,19 @@
 # Rayan El Idrissi
 
-> Research and engineering portfolio. See each article for authorship, methods and limitations.
+Robotics, language model post-training and efficient inference.
 
-## Projects
+- [Profile and timeline](https://rayan-elidrissi.github.io/)
+- [Research index](https://rayan-elidrissi.github.io/articles/)
+- [Project metadata and experimental results](https://rayan-elidrissi.github.io/projects.json)
 
-- [VIBE](https://rayan-elidrissi.github.io/articles/vibe/) — When two hands cross, which one is which?
-- [Craft annotation](https://rayan-elidrissi.github.io/articles/craft/) — How do you annotate a goldsmith’s touch?
-- [Cache placement](https://rayan-elidrissi.github.io/articles/cache/) — Which edge node should keep the next copy?
-- [S1 at Pulsar Robotics](https://rayan-elidrissi.github.io/articles/pulsar/) — Can a robot reuse a skill after an arm swap?
-- [Crowd localization](https://rayan-elidrissi.github.io/articles/crowd/) — A crowd count can be right for the wrong reasons
-- [Population dynamics](https://rayan-elidrissi.github.io/articles/population/) — What changed between two mosquito surveys?
-- [3D hand reconstruction](https://rayan-elidrissi.github.io/articles/hand/) — How far does a hand move while a model runs?
-- [SIRIUS](https://rayan-elidrissi.github.io/articles/sirius/) — When does a file become part of a dataset?
-- [GPU memory placement](https://rayan-elidrissi.github.io/articles/memory/) — Which tensor earns its place in GPU memory?
+## Research
 
-## Index
-
-- [Project metadata and results](https://rayan-elidrissi.github.io/projects.json)
+- [VIBE and hand identity tracking](https://rayan-elidrissi.github.io/articles/vibe/) — In simulated video tests, motion prediction kept both hand identities in 96% of crossings but only 49% of touch-and-return clips.
+- [Vision for craft annotation](https://rayan-elidrissi.github.io/articles/craft/) — In simulated clips of a goldsmith’s hands, tracking pliers relative to the other hand isolated a turn in 99% of clips, compared with 18% in image coordinates.
+- [Edge caching and local demand](https://rayan-elidrissi.github.io/articles/cache/) — A replay study shows how sharing demand forecasts across edge nodes can reduce cache hit rates when local preferences differ.
+- [S1 modular robot control at Pulsar Robotics](https://rayan-elidrissi.github.io/articles/pulsar/) — A simulated arm swap tests how accurately a controller must know the new arm length to reuse a grasping policy on a modular robot.
+- [Crowd localization with P2PNet](https://rayan-elidrissi.github.io/articles/crowd/) — Why can a model count a crowd correctly and still miss people? A study of one-to-one matching and duplicate predictions in point-based crowd localization.
+- [Estimating mosquito population change](https://rayan-elidrissi.github.io/articles/population/) — Two field surveys suggest mosquito density increased by a factor of 1.6. The study estimates the uncertainty around that change.
+- [3D hand reconstruction and inference latency](https://rayan-elidrissi.github.io/articles/hand/) — A laptop benchmark measures how inference latency and frame scheduling affect the position of a reconstructed hand while it moves.
+- [SIRIUS dataset consistency on Sui](https://rayan-elidrissi.github.io/articles/sirius/) — A consistency audit of SIRIUS examines when a file joins a dataset and how a permission check blocked every user.
+- [GPU memory placement for neural networks](https://rayan-elidrissi.github.io/articles/memory/) — A comparison of activation offloading and recomputation explores which tensors to keep in GPU memory during neural network training.

@@ -13,7 +13,9 @@
           "label": "Raw results",
           "url": "https://rayan-elidrissi.github.io/articles/vibe/lab/results/vibe.json"
         }
-      ]
+      ],
+      "topic": "VIBE and hand identity tracking",
+      "summary": "In simulated video tests, motion prediction kept both hand identities in 96% of crossings but only 49% of touch-and-return clips."
     },
     {
       "name": "Craft annotation",
@@ -30,7 +32,9 @@
           "label": "Raw results",
           "url": "https://rayan-elidrissi.github.io/articles/craft/lab/results/craft.json"
         }
-      ]
+      ],
+      "topic": "Vision for craft annotation",
+      "summary": "In simulated clips of a goldsmith’s hands, tracking pliers relative to the other hand isolated a turn in 99% of clips, compared with 18% in image coordinates."
     },
     {
       "name": "Cache placement",
@@ -51,7 +55,9 @@
           "label": "Learned results",
           "url": "https://rayan-elidrissi.github.io/articles/cache/lab/results/cache_learned.json"
         }
-      ]
+      ],
+      "topic": "Edge caching and local demand",
+      "summary": "A replay study shows how sharing demand forecasts across edge nodes can reduce cache hit rates when local preferences differ."
     },
     {
       "name": "S1 at Pulsar Robotics",
@@ -72,7 +78,9 @@
           "label": "Bend results",
           "url": "https://rayan-elidrissi.github.io/articles/pulsar/lab/results/pulsar_bend.json"
         }
-      ]
+      ],
+      "topic": "S1 modular robot control at Pulsar Robotics",
+      "summary": "A simulated arm swap tests how accurately a controller must know the new arm length to reuse a grasping policy on a modular robot."
     },
     {
       "name": "Crowd localization",
@@ -89,7 +97,9 @@
           "label": "Raw results",
           "url": "https://rayan-elidrissi.github.io/articles/crowd/lab/results/crowd.json"
         }
-      ]
+      ],
+      "topic": "Crowd localization with P2PNet",
+      "summary": "Why can a model count a crowd correctly and still miss people? A study of one-to-one matching and duplicate predictions in point-based crowd localization."
     },
     {
       "name": "Population dynamics",
@@ -106,7 +116,9 @@
           "label": "Raw results",
           "url": "https://rayan-elidrissi.github.io/articles/population/lab/results/population.json"
         }
-      ]
+      ],
+      "topic": "Estimating mosquito population change",
+      "summary": "Two field surveys suggest mosquito density increased by a factor of 1.6. The study estimates the uncertainty around that change."
     },
     {
       "name": "3D hand reconstruction",
@@ -123,7 +135,9 @@
           "label": "Raw results",
           "url": "https://rayan-elidrissi.github.io/articles/hand/lab/results/hand.json"
         }
-      ]
+      ],
+      "topic": "3D hand reconstruction and inference latency",
+      "summary": "A laptop benchmark measures how inference latency and frame scheduling affect the position of a reconstructed hand while it moves."
     },
     {
       "name": "SIRIUS",
@@ -148,7 +162,9 @@
           "label": "Simulation results",
           "url": "https://rayan-elidrissi.github.io/articles/sirius/lab/results/sirius.json"
         }
-      ]
+      ],
+      "topic": "SIRIUS dataset consistency on Sui",
+      "summary": "A consistency audit of SIRIUS examines when a file joins a dataset and how a permission check blocked every user."
     },
     {
       "name": "GPU memory placement",
@@ -169,7 +185,9 @@
           "label": "Training results",
           "url": "https://rayan-elidrissi.github.io/articles/memory/lab/results/memory_train.json"
         }
-      ]
+      ],
+      "topic": "GPU memory placement for neural networks",
+      "summary": "A comparison of activation offloading and recomputation explores which tensors to keep in GPU memory during neural network training."
     }
   ]
 }

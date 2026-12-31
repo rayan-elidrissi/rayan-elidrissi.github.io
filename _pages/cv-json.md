@@ -1,4 +1,6 @@
 ---
+sitemap: false
+portfolio_example: true
 layout: archive
 title: "CV"
 permalink: /cv-json/
