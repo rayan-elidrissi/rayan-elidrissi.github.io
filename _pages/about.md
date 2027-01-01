@@ -4,8 +4,6 @@ sitemap: false
 permalink: /about/
 title: "About Me"
 author_profile: true
-redirect_from: 
-  - /about.html
 ---
 
 I’m an **affiliated researcher at Mines Paris - PSL University**, within the Center for Robotics, and an M. Eng student in Data Science & AI at ESILV Paris.
