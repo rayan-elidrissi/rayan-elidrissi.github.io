@@ -171,14 +171,14 @@ nav.www-index {
 #research.timeline .brandmark {left:-18px;top:50%;transform:translateY(-50%) scale(.6)}
 #research.timeline .date {font-size:14px}
 @media(max-width:660px) {
-  #research.timeline .row {
+  main #research.timeline .row {
     grid-template-columns:44px minmax(0,1fr);
     column-gap:16px;
     align-items:start;
     margin:12px 0;
     position:relative;
   }
-  #research.timeline .date {text-align:center;line-height:18px;padding-bottom:32px}
-  #research.timeline .row>div {position:static;padding-left:0}
-  #research.timeline .brandmark {left:22px;top:34px;transform:translate(-50%,-50%) scale(.6)}
+  main #research.timeline .date {text-align:center;line-height:18px;padding-bottom:32px}
+  main #research.timeline .row>div {position:static;padding-left:0}
+  main #research.timeline .brandmark {left:22px;top:34px;transform:translate(-50%,-50%) scale(.6)}
 }
