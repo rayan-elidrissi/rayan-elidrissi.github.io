@@ -23,6 +23,8 @@
 <p>The average error of 4 mm hides a difference. Palm joints were off by 1.5 mm and fingertips by 7.8 mm. Quantisation raised the palm error by 6% and left the fingertips almost unchanged. A pinch is made with fingertips, so a benchmark for interaction should report them on their own line.</p>
 <h2>A queue that never recovers</h2>
 <p>I then fed a moving hand through the pipeline. A camera produces 120 frames per second, a worker processes them one at a time and a 60 Hz display shows the latest result. Each frame takes a time drawn from the measured distribution, scaled to represent a slower device.</p>
+<project-flow data-study="hand" role="img" aria-label="A worker takes the newest frame from a 120 Hz camera and estimates a 3D pose for a 60 Hz display."></project-flow>
+<script defer src="../shared/project-flow.js"></script>
 <table><thead><tr><th scope="col">Mean inference 9 ms, camera interval 8.3 ms</th><th scope="col" class="n">Median age</th><th scope="col" class="n">Error on screen</th><th scope="col" class="n">Frames processed</th></tr></thead><tbody>
 <tr><td>Queue every frame</td><td class="n">417 ms</td><td class="n">34.6 mm</td><td class="n">100%</td></tr>
 <tr><td>Newest frame only</td><td class="n">17 ms</td><td class="n">5.1 mm</td><td class="n">92%</td></tr></tbody></table>

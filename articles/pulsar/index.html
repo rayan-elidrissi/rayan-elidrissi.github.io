@@ -18,6 +18,8 @@
 <p>Demonstrations are the expensive part of imitation learning. Someone has to stand at the robot and teleoperate it. On a robot with interchangeable limbs, a policy that must be retaught after each swap would cancel much of the benefit of swapping. I wanted to know how much of the skill lives in the policy and how much lives in the few numbers that describe the arm.</p>
 <h2>The simulated arm</h2>
 <p>The arm has three joints and a gripper that points down. Both links are 30 cm long before the swap. This is a generic arm. It uses no S1 dimensions and no Pulsar data. The policy is a small neural network with two hidden layers of 128 units. It sees the joint angles, the wrist position computed by the arm model, the part position and the state of the gripper. It outputs a motion and an open or close command.</p>
+<project-flow data-study="pulsar" role="img" aria-label="In simulation, the arm model converts joint angles to wrist position. A policy combines this with the part and gripper state to attempt a grasp."></project-flow>
+<script defer src="../shared/project-flow.js"></script>
 <p>I pretrained it on 200 scripted demonstrations. Noise was added to the demonstrator’s motion so that the data contained recoveries as well as perfect trajectories [1]. A grasp counts only if the gripper closes within 12 mm of the part, horizontally and vertically. A trial succeeds when the part is released inside the tray.</p>
 <h2>What I got wrong about action spaces</h2>
 <p>The protocol I wrote before running anything singled out the action representation. A policy that outputs joint motions seems tied to one arm. A policy that outputs wrist motions seems portable, because inverse kinematics absorbs the geometry. I trained both.</p>

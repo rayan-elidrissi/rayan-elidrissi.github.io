@@ -22,6 +22,8 @@
 <figure id="figure" class="viz" data-fig="03" data-key="vibe"></figure>
 <h2>Isolating the association step</h2>
 <p>A swap has two possible sources. The detector can lose a hand, or the tracker can link the right boxes in the wrong order. To study the second, I fixed the first. I simulated two hands that meet, overlap and separate. While they overlap, the one behind is hidden. Box centres are jittered by 6% of a hand width and 2% are dropped at random. Every tracker then gets the same list of boxes.</p>
+<project-flow data-study="vibe" role="img" aria-label="A Kalman filter predicts hand positions. The tracker combines motion and appearance to preserve identity as two hands cross."></project-flow>
+<script defer src="../shared/project-flow.js"></script>
 <p>Each tracker assigns boxes to tracks by minimising a cost. For track i and box j,</p>
 <p class="equation">cᵢⱼ = ‖x̂ᵢ − zⱼ‖ + λ ‖aᵢ − eⱼ‖</p>
 <p>The first term compares the box with the position predicted for the track. For the two simplest trackers the prediction is the last position seen. For the others it comes from a constant-velocity Kalman filter, as in SORT [1]. The second term compares appearance, as in DeepSORT [2]. It is switched off for the first three trackers.</p>

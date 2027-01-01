@@ -43,6 +43,8 @@
 <p>It also has a cost that the hit rate hides. Its forecasts change more from one period to the next, so quiet nodes download more files just to keep up. At 40% local demand, they fetched 94% of their traffic volume from the origin with the federated model and 83% with the formula.</p>
 <h2>The larger gain is next door</h2>
 <p>The last row of the table changes no forecast. When a node misses, it asks the other seven before going to the origin. That is worth nine points at 40% local demand and thirteen at 100%, more than any forecast in this study. The gain grows as tastes diverge, because the nodes then store different files. With identical tastes they all store the same ones and have little to offer each other.</p>
+<project-flow data-study="cache" role="img" aria-label="After a local miss, one of seven neighbouring nodes serves the file without a request to the origin."></project-flow>
+<script defer src="../shared/project-flow.js"></script>
 <h2>Hits and bytes ask for different caches</h2>
 <p>A cache filled to maximise hits prefers many small files. One filled to minimise traffic keeps the popular large ones. With identical tastes and the same forecast, the first served 51.8% of requests and 35.1% of bytes. The second served 44.5% of requests and 45.4% of bytes.</p>
 <pre><code>value = p[n] / size    # maximise requests served

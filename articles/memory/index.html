@@ -21,6 +21,8 @@
 <p>Bringing back a tensor of s bytes over a link of bandwidth β takes s/β. If the copy can start while the GPU is doing something else for g milliseconds, the step is delayed by</p>
 <p class="equation">stall = max(0, s/β − g)</p>
 <p>On-demand loading sets g to zero, so each copy is paid in full. A 96 MB activation costs about 7 ms, more than the 2.5 ms forward pass of its layer. Prefetching starts the same copy as soon as earlier tensors leave enough space. All four policies in the 80% pyramid moved the same 192 MB. Three of them hid nearly all of it.</p>
+<project-flow data-study="memory" role="img" aria-label="Prefetching overlaps the transfer of a saved activation with GPU computation before the backward pass."></project-flow>
+<script defer src="../shared/project-flow.js"></script>
 <p>This is why the ranking rule had so little room. The rules “largest first” and “longest gap first” often select the same tensors, because early layers are both large and idle. Where they differ, the prefetch absorbs the difference. The uniform workload, in which every size is equal, shows the same pattern.</p>
 <h2>How the clever policy lost</h2>
 <p>The search policy used a small model of the three queues to try exchanges and keep the best plan. The model was good. Its predicted overhead was within 1.3 points of the measurement in the median case and 6.9 points at worst. I also enumerated all 65,536 subsets for one workload, and the search had found the optimum of the model.</p>
