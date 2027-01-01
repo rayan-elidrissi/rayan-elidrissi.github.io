@@ -1,0 +1,977 @@
+# Rayan El Idrissi
+
+Rayan El Idrissi is a researcher and entrepreneur working on reinforcement learning for robotics, language model post-training and efficient inference. He co-founded Pulsar Robotics and served as its Chief Science Officer. At Mines Paris – PSL, he co-developed VIBE with Alina Glushkova to evaluate how vision models track hands in video.
+
+[Portfolio](https://rayan-elidrissi.github.io/)
+
+# When two hands cross, which one is which?
+
+[Original article](https://rayan-elidrissi.github.io/articles/vibe/)
+
+Rayan El Idrissi and Alina Glushkova · Mines Paris – PSL · IHM 2025 · Tracking experiment added December 2026
+
+Research post · Demo and simulation
+
+[Project site](https://rayan-elidrissi.github.io/vibe/) · [Demo video](https://rayan-elidrissi.github.io/vibe/resources/demo_video.mp4) · [VIBE code](https://github.com/rayan-elidrissi/VIBE) · [Experiment code](https://rayan-elidrissi.github.io/articles/vibe/lab/vibe.py)
+
+Cross your hands in front of a webcam, then separate them. A tracker can draw a perfect box around each hand and still swap left and right. Alina Glushkova and I built VIBE to compare what vision models see in the same clip. This post isolates the failure that its accuracy scores hide. With identical detections, a tracker that predicts motion kept both identities in 96% of crossings and only 49% of the clips where the hands touched and went back.
+
+Fig. 01. Share of clips in which both hands keep their identity. All four trackers receive exactly the same boxes. Simulated clips, 400 per point. The third tab weakens the appearance cue.
+
+## Results
+
+| Half-second overlap | Hands cross | Hands touch, go back | p50 / p99 latency |
+| --- | --- | --- | --- |
+| Nearest box | 80% | 100% | 70 / 144 µs |
+| Optimal assignment | 73% | 100% | 67 / 136 µs |
+| Constant velocity | 96% | 49% | 141 / 297 µs |
+| Velocity and appearance | 100% | 100% | 150 / 308 µs |
+
+The latency is for the association step alone, in Python, on a laptop CPU. It is small next to the tens of milliseconds a hand detector takes. The choice of tracker is almost free in time and decisive for identity.
+
+## Why identity matters here
+
+Suppose a video shows someone assembling a part, with a tool in the right hand. If the identities swap during a crossing, the record says that the tool changed hands. A model trained on that record learns a step that nobody performed. Box accuracy is computed frame by frame, so it cannot see the mistake.
+
+## What VIBE does
+
+Fig. 02. The VIBE interface. Several models run on the same webcam stream or uploaded clip, next to their resource use.
+
+VIBE runs hand detection, pose, segmentation and captioning models side by side. It accepts a live stream or a recording. I prefer recordings for comparison. Two live attempts at the same gesture never have the same occlusion, so a difference between models could be a difference between takes.
+
+The dashboard reports accuracy, F1, latency and memory for each model. In the screenshot below RTMPose Hand and DexYCB Plus Plus show the same F1 of 86%, with displayed latencies of 35–40 ms and 70–90 ms.
+
+## Isolating the association step
+
+A swap has two possible sources. The detector can lose a hand, or the tracker can link the right boxes in the wrong order. To study the second, I fixed the first. I simulated two hands that meet, overlap and separate. While they overlap, the one behind is hidden. Box centres are jittered by 6% of a hand width and 2% are dropped at random. Every tracker then gets the same list of boxes.
+
+Each tracker assigns boxes to tracks by minimising a cost. For track i and box j,
+
+cᵢⱼ = ‖x̂ᵢ − zⱼ‖ + λ ‖aᵢ − eⱼ‖
+
+The first term compares the box with the position predicted for the track. For the two simplest trackers the prediction is the last position seen. For the others it comes from a constant-velocity Kalman filter, as in SORT [1]. The second term compares appearance, as in DeepSORT [2]. It is switched off for the first three trackers.
+
+## Each tracker encodes a guess about people
+
+When both hands reappear, position alone is ambiguous. The nearest-box rule assumes that a hand comes out where it went in. That is true when the hands touch and part. The velocity rule assumes that a hand continues through. That is true when they cross. Neither rule is better in general. A benchmark containing only crossings would have ranked the velocity rule first and said nothing about where it fails.
+
+Optimal assignment minimises the total cost over both hands, so it should beat the greedy nearest box. It did worse on crossings, 73% against 80%. Minimising a cost more thoroughly does not help when the cost describes the wrong motion.
+
+## How good must appearance be?
+
+Appearance settles the ambiguity, and it does not need to be reliable on any one frame. A cue that picks the right hand 84% of the time in a single frame gave 97% correct clips. At 76% it gave 91%. At 68% it gave 75%. The two hands are visible together for many frames before the overlap, so the track accumulates an average. A glove, a sleeve or the tool itself could supply enough signal.
+
+## Limitations
+
+- The clips are simulated, with smooth paths and one overlap each. The percentages rank the trackers under controlled conditions. They do not predict performance on VIBE recordings.
+- Appearance is a two-dimensional synthetic feature. Two bare hands of the same person look much more alike than most tracked objects.
+- The dashboard values are readings from our interface. They are not an independent benchmark of those models.
+
+## What’s next
+
+The experiment suggests a small test set for real footage. Record crossings and touches in equal numbers, label the identity of each hand before and after, and report the two rates separately. A metric such as HOTA [3] separates detection from association on longer clips. I would add both to VIBE next to F1.
+
+## Acknowledgements
+
+VIBE is joint work with Alina Glushkova at Mines Paris – PSL and was demonstrated at IHM 2025.
+
+The experiment code for this page was written with Claude, from Anthropic, and run on my laptop in December 2026. [Script](https://rayan-elidrissi.github.io/articles/vibe/lab/vibe.py) · [Raw results](https://rayan-elidrissi.github.io/articles/vibe/lab/results/vibe.json) · [How to rerun it](https://rayan-elidrissi.github.io/articles/vibe/lab/reproduce.txt)
+
+## References
+
+1. A. Bewley et al. [Simple Online and Realtime Tracking](https://arxiv.org/abs/1602.00763). ICIP 2016.
+2. N. Wojke, A. Bewley and D. Paulus. [Simple Online and Realtime Tracking with a Deep Association Metric](https://arxiv.org/abs/1703.07402). ICIP 2017.
+3. J. Luiten et al. [HOTA: A Higher Order Metric for Evaluating Multi-Object Tracking](https://arxiv.org/abs/2009.07736). IJCV 2021.
+4. F. Zhang et al. [MediaPipe Hands: On-device Real-time Hand Tracking](https://arxiv.org/abs/2006.10214). 2020.
+5. T. Jiang et al. [RTMPose: Real-Time Multi-Person Pose Estimation based on MMPose](https://arxiv.org/abs/2303.07399). 2023.
+
+Related study · [Vision for craft annotation](https://rayan-elidrissi.github.io/articles/craft/)
+
+## Related research
+
+- [3D hand reconstruction and inference latency](https://rayan-elidrissi.github.io/articles/hand/)
+- [Vision for craft annotation](https://rayan-elidrissi.github.io/articles/craft/)
+
+
+# How do you annotate a goldsmith’s touch?
+
+[Original article](https://rayan-elidrissi.github.io/articles/craft/)
+
+Rayan El Idrissi · Mines Paris – PSL · 2025 · Signal study, December 2026
+
+Engineering post · Tool and simulation
+
+[Workbench photograph](https://rayan-elidrissi.github.io/articles/craft/assets/goldsmith.png) · [Code](https://rayan-elidrissi.github.io/articles/craft/lab/craft.py) · [Results](https://rayan-elidrissi.github.io/articles/craft/lab/results/craft.json)
+
+A pair of pliers changes direction against a ring. That instant is what a student needs to replay. At Mines Paris – PSL I built video annotation tools that use vision-language models to help craft instructors mark such moments. Locating the turn depends first on what you measure the motion against. When both hands drift by only 2 mm, tracking the pliers in the image isolates the turn in 18% of simulated clips. Tracking them relative to the other hand does so in 99%.
+
+Fig. 01. Share of 600 simulated clips in which a detector returns the true reversal and no other. Tabs change the shared motion of the hands, the noise of the tracker and the travel needed to call a turn.
+
+## Results
+
+| Clips with the reversal and nothing else | Tool in the image | Tool relative to the other hand |
+| --- | --- | --- |
+| Hands perfectly still | 99% | 99% |
+| 2 mm of shared motion | 18% | 99% |
+| 8 mm of shared motion | 0.2% | 99% |
+| 8 mm, tracker noise doubled to 0.6 mm | 0% | 54% |
+| 8 mm, tracker noise at 1 mm | 0% | 3% |
+
+The change of reference is worth more than any tuning I tried. The last two rows give the condition attached to it. Two tracks are subtracted, so the noise of both ends up in the result, and it has to stay well below a millimetre.
+
+## A moment worth a caption
+
+“The goldsmith shapes the ring” helps a student find an operation in a long video. “The pliers turn back while the supporting hand stays still” gives the student a reason to replay one second of it. A vision-language model can propose the first kind of caption from a few frames. The second kind needs a time, and a sampled set of frames often misses the turn itself.
+
+In the photograph, follow the tool from its handle to the ring, then look at the supporting hand.
+
+## The bench moves too
+
+The two hands work as a pair. They lift, settle and drift together while the tool makes a stroke of about a centimetre between them. In the image, the stroke is added to the drift. If w is the position of the supporting hand and s the stroke, a camera sees
+
+x_tool = s + w, so s = x_tool − x_hand
+
+The subtraction removes the shared part exactly in my simulation, because I built the drift to be shared. On a real bench the hands also rotate and the ring slips. The 99% is therefore an upper limit for the method. The collapse of the image-based version needs no such caveat. Two millimetres of drift are enough to cause it.
+
+## From a track to a timestamp
+
+The detector smooths the relative track with a short Savitzky–Golay filter [1]. It reports a turn once the tool has travelled back by a minimum distance.
+
+```
+x = smooth(tool - hand)
+turn when x falls h millimetres below its last peak,
+     or rises h millimetres above its last valley
+```
+
+The distance h separates a reversal from a tremor. At 0.5 mm the detector reported more than four false turns per clip. Between 1.5 and 4 mm the result was flat at 99%. A setting that works over such a range is one an instructor never has to touch. In the image frame no setting worked, and the best reached 11%.
+
+The median distance between the detected and true instant was 58 ms, about three and a half frames at 60 frames per second. A tenth of clips were off by more than 108 ms. The tool pauses at the turn, and any instant inside the pause is a fair answer. The interface should therefore propose a short interval and let the instructor move its edges.
+
+## What only the instructor can supply
+
+The track says when the pliers turned. It cannot say why. The goldsmith may have felt the metal resist, seen the shape close or needed a better grip. That explanation should be stored separately from the timestamp, so that correcting one never erases the other.
+
+## Limitations
+
+- The clips are simulated. I have no annotated workshop recordings that I can publish, and no measured agreement between instructors.
+- Each clip contains one stroke along one direction. Filing and polishing reverse many times a second.
+- Submillimetre noise is demanding for hand tracking from a webcam. A close-up camera or markers on the tool may be needed.
+
+## What’s next
+
+I would have two instructors mark the same ten minutes of video without seeing each other’s work. The distance between their marks sets the target for the detector. There is no point in locating a turn to 58 ms if two experts place it 300 ms apart.
+
+## Reproducing it
+
+The experiment code for this page was written with Claude, from Anthropic, and run on my laptop in December 2026. [Script](https://rayan-elidrissi.github.io/articles/craft/lab/craft.py) · [Raw results](https://rayan-elidrissi.github.io/articles/craft/lab/results/craft.json) · [How to rerun it](https://rayan-elidrissi.github.io/articles/craft/lab/reproduce.txt)
+
+## References
+
+1. A. Savitzky and M. Golay. [Smoothing and Differentiation of Data by Simplified Least Squares Procedures](https://doi.org/10.1021/ac60214a047). Analytical Chemistry, 1964.
+
+Related study · [3D hand reconstruction and inference latency](https://rayan-elidrissi.github.io/articles/hand/)
+
+## Related research
+
+- [VIBE and hand identity tracking](https://rayan-elidrissi.github.io/articles/vibe/)
+- [3D hand reconstruction and inference latency](https://rayan-elidrissi.github.io/articles/hand/)
+
+
+# Which edge node should keep the next copy?
+
+[Original article](https://rayan-elidrissi.github.io/articles/cache/)
+
+Rayan El Idrissi, Farah Ait Salaht and Laëtitia Della Maestra · ESILV · De Vinci Research Day, 4 March 2025 · Replay study by Rayan El Idrissi, December 2026
+
+Research post · Trace-driven simulation
+
+[Poster](https://rayan-elidrissi.github.io/articles/cache/assets/poster.png) · [Code](https://rayan-elidrissi.github.io/articles/cache/lab/cache.py) · [Results](https://rayan-elidrissi.github.io/articles/cache/lab/results/cache.json)
+
+An accurate forecast of tomorrow’s most popular file can still waste storage on a device where nobody asks for it. Farah Ait Salaht, Laëtitia Della Maestra and I designed a caching scheme for edge networks in which nodes share what they learn about demand. Replaying it in simulation shows who pays when sharing goes too far. With fully local tastes, a shared forecast took the three quietest nodes from a 46% hit rate to 20%, below a plain LRU cache at 30%.
+
+Fig. 01. Hit rate of eight edge nodes as demand becomes more local. The quietest node serves 80 requests per period and the busiest serves 3,000. Mean and 95% interval over ten seeds.
+
+## Results
+
+| Hit rate, three quietest nodes | Same tastes everywhere | 40% local | 100% local |
+| --- | --- | --- | --- |
+| LRU | 29.2% | 21.4% | 29.8% |
+| Shared forecast | 51.9% | 34.9% | 19.9% |
+| Local forecast | 45.8% | 39.3% | 46.4% |
+| Partially pooled, one strength | 51.9% | 40.4% | 43.7% |
+| Partially pooled, one strength per node | 51.8% | 41.3% | 45.1% |
+
+Sharing is worth six points to a quiet node when everybody wants the same files. It costs 26 points when nobody does. A mixture of the two forecasts keeps most of the gain and avoids most of the loss.
+
+## The problem
+
+An edge cache stores copies of files close to the people who request them. Each request served locally avoids a trip to the origin server. A small node has room for few files and sees few requests, so it has little evidence about what its users will want next. Its neighbours have more. Whether their evidence is relevant is exactly what the small node cannot tell from its own data.
+
+Fig. 02. Our poster from De Vinci Research Day. The proposed design trains a demand model on each node, aggregates the updates into a shared model and lets a reinforcement learning policy choose what to store.
+
+The poster describes a federated design in the sense of McMahan et al. [1]. Nodes share model updates and keep their request logs. The study below starts with counting and a greedy rule, which makes the effect of sharing visible without the noise of training. It then adds the learned parts of the poster and measures what they bring. The numbers on this page come from this replay. They are not comparable with the curves on the poster.
+
+## The replay
+
+Eight nodes request files from a catalogue of 1,500. File popularity follows a Zipf law with exponent 0.9, in line with web traces [2], and 3% of the files change rank in each period. Sizes are log-normal. Each cache holds 3% of the total volume of the catalogue. A parameter ρ sets the share of demand that is specific to a node.
+
+pₙ(f) = (1 − ρ) p_shared(f) + ρ p_local,n(f)
+
+At the start of each period, a policy fills the cache from its forecast. The period is then replayed request by request. LRU and LFU update after every request, as they would in production. The first four of sixteen periods are discarded as warm-up.
+
+## How much should a node trust the others?
+
+Let c be the decayed request counts of a node, n their sum and g the forecast pooled over all nodes. The partially pooled forecast is
+
+p̂(f) = (c(f) + k g(f)) / (n + k)
+
+Here k is the number of imaginary requests that the shared forecast is worth. A node that has seen far more than k requests relies on itself. A node that has seen fewer leans on the group. I chose k at each period by checking which value best predicted the previous one. The median choice fell from 100,000 with identical tastes, the largest value allowed, to 650 with fully local ones.
+
+## A second mistake, hidden by the average
+
+A single k looked sufficient at first. Over all requests it was within half a point of the best policy at every setting. The view by node says otherwise. With fully local demand, the quiet nodes scored 43.7% with the mixture and 46.4% on their own. The busy nodes send most of the requests, so they decide which k scores best, and the quiet ones inherit it.
+
+Fitting k separately at each node recovers about half of that gap, reaching 45.1%. The rest is the price of estimating one more number from 80 requests. The general lesson is to report hit rate per node. The request-weighted average is dominated by the nodes that need help least.
+
+## Does the learned method on the poster do better?
+
+I trained a small demand model on the same requests. It gives each file a learned bias and passes the node’s own recent counts through a small network. The nodes train it locally and average their weights five times per period, as in federated averaging [1]. No node ever shows its counts. A second version refines the shared model on each node, as the poster proposes. A third keeps the counting formula and learns the placement rule from the hits it earns.
+
+| Hit rate, all requests | Same tastes | 40% local | 100% local |
+| --- | --- | --- | --- |
+| Counting formula | 51.8% | 44.7% | 50.6% |
+| Formula, learned placement | 51.7% | 44.7% | 50.6% |
+| Federated model | 50.9% | 42.9% | 48.8% |
+| Federated, refined on the node | 50.8% | 43.2% | 49.1% |
+| Formula, neighbours answer misses | 52.6% | 53.5% | 63.5% |
+
+Fig. 03. The learned parts of the poster against the formula, on the same requests. In the blue line, a node that misses asks the other seven before the origin. Mean and 95% interval over ten seeds.
+
+The learned model never beat the formula, which has one number to fit per node. The learned placement rule moved the hit rate by 0.2 points at most, so the greedy rule was already close to the best of its family.
+
+The model has one real strength. With fully local tastes, sharing counts dropped the quiet nodes to 20%. Sharing weights kept them at 42%, because the network still looks at the node’s own requests. For nodes that may not publish even their totals, three or four points of hit rate could be a fair price for that.
+
+It also has a cost that the hit rate hides. Its forecasts change more from one period to the next, so quiet nodes download more files just to keep up. At 40% local demand, they fetched 94% of their traffic volume from the origin with the federated model and 83% with the formula.
+
+## The larger gain is next door
+
+The last row of the table changes no forecast. When a node misses, it asks the other seven before going to the origin. That is worth nine points at 40% local demand and thirteen at 100%, more than any forecast in this study. The gain grows as tastes diverge, because the nodes then store different files. With identical tastes they all store the same ones and have little to offer each other.
+
+## Hits and bytes ask for different caches
+
+A cache filled to maximise hits prefers many small files. One filled to minimise traffic keeps the popular large ones. With identical tastes and the same forecast, the first served 51.8% of requests and 35.1% of bytes. The second served 44.5% of requests and 45.4% of bytes.
+
+```
+value = p[n] / size    # maximise requests served
+value = p[n]           # maximise bytes served, per unit of space
+```
+
+One line of code moves ten points from one metric to the other. A paper that reports a single hit rate has chosen an objective, whether or not it says so.
+
+## How much is left?
+
+A policy that knows the next period in advance reaches 61.1% over all requests with shared tastes, against 51.8% for the best forecast. That ceiling comes from the same greedy filling rule and a cache that stays fixed within the period. It is a reference for the forecaster. It is not the optimum of Belady’s algorithm [3], which can replace files between requests.
+
+## Limitations
+
+- The requests are synthetic and independent. Real sessions have bursts, which favour LRU.
+- The demand model is much smaller than the LSTM and Transformer forecasters named on the poster. More data and longer histories could change the ranking.
+- Requests between neighbours are counted as free. On a real network they cost time and capacity.
+- The placement rule is learned by direct search over two parameters. It is a simple stand-in for the reinforcement learning agent of the poster.
+
+## What’s next
+
+The next step is a public trace with node identities. It would show whether real nodes differ enough for cooperation to pay, and whether real bursts give a learned model something that counting misses. I would start with cooperation, since it has the most to gain.
+
+## Acknowledgements
+
+The caching design is joint work with Farah Ait Salaht and Laëtitia Della Maestra. The replay study and its errors are mine.
+
+The experiments on this page were designed, coded and run with Claude, from Anthropic, on my laptop in December 2026, and the text was drafted with it. [Replay](https://rayan-elidrissi.github.io/articles/cache/lab/cache.py) · [Learned methods](https://rayan-elidrissi.github.io/articles/cache/lab/cache_learned.py) · [Results](https://rayan-elidrissi.github.io/articles/cache/lab/results/cache.json) · [Learned results](https://rayan-elidrissi.github.io/articles/cache/lab/results/cache_learned.json) · [How to rerun it](https://rayan-elidrissi.github.io/articles/cache/lab/reproduce.txt)
+
+## References
+
+1. B. McMahan et al. [Communication-Efficient Learning of Deep Networks from Decentralized Data](https://arxiv.org/abs/1602.05629). AISTATS 2017.
+2. L. Breslau et al. [Web Caching and Zipf-like Distributions: Evidence and Implications](https://doi.org/10.1109/INFCOM.1999.749260). INFOCOM 1999.
+3. L. A. Belady. [A Study of Replacement Algorithms for a Virtual-Storage Computer](https://doi.org/10.1147/sj.52.0078). IBM Systems Journal, 1966.
+
+Related study · [GPU memory placement for neural networks](https://rayan-elidrissi.github.io/articles/memory/)
+
+## Related research
+
+- [GPU memory placement for neural networks](https://rayan-elidrissi.github.io/articles/memory/)
+- [SIRIUS dataset consistency on Sui](https://rayan-elidrissi.github.io/articles/sirius/)
+
+
+# Can a robot reuse a skill after an arm swap?
+
+[Original article](https://rayan-elidrissi.github.io/articles/pulsar/)
+
+Rayan El Idrissi · Pulsar Robotics · Former co-founder and Chief Science Officer · 2026
+
+Research post · Simulation
+
+[Code](https://rayan-elidrissi.github.io/articles/pulsar/lab/pulsar.py) · [Results](https://rayan-elidrissi.github.io/articles/pulsar/lab/results/pulsar.json) · [S1](https://www.pulsar-robotics.com/s1/)
+
+At Pulsar Robotics we built S1 around a modular core so that an operator could change its limbs and tools. That raises a question for anyone training policies on it. If the forearm gets 10% longer, how many new demonstrations does a pick-and-place skill need? In simulation the answer was zero, provided the controller knew the new length to within about 8 mm. With the old length in the model, the same policy missed every single part.
+
+Fig. 01. Success of one pretrained policy when the controller’s forearm length is wrong, then the same task learned with 0 to 50 demonstrations on the new arm. Mean and 95% interval over five training seeds, 100 unseen starting positions each. Move the slider or click the chart.
+
+## Results
+
+| What we do after the swap | New demos | Success, 90% forearm | Success, 110% forearm |
+| --- | --- | --- | --- |
+| Reuse the policy, old length in the arm model | 0 | 0% | 0% |
+| Reuse the policy, correct length in the arm model | 0 | 99.6% | 100% |
+| Train a new policy from scratch | 5 | 59 ± 34% | 70 ± 21% |
+| Train a new policy from scratch | 20 | 99.0% | 97.4% |
+
+Fine-tuning on five demonstrations gave 95 to 99%. It did no better than changing one number in the kinematic model.
+
+## Why this matters on a modular robot
+
+Demonstrations are the expensive part of imitation learning. Someone has to stand at the robot and teleoperate it. On a robot with interchangeable limbs, a policy that must be retaught after each swap would cancel much of the benefit of swapping. I wanted to know how much of the skill lives in the policy and how much lives in the few numbers that describe the arm.
+
+## The simulated arm
+
+The arm has three joints and a gripper that points down. Both links are 30 cm long before the swap. This is a generic arm. It uses no S1 dimensions and no Pulsar data. The policy is a small neural network with two hidden layers of 128 units. It sees the joint angles, the wrist position computed by the arm model, the part position and the state of the gripper. It outputs a motion and an open or close command.
+
+I pretrained it on 200 scripted demonstrations. Noise was added to the demonstrator’s motion so that the data contained recoveries as well as perfect trajectories [1]. A grasp counts only if the gripper closes within 12 mm of the part, horizontally and vertically. A trial succeeds when the part is released inside the tray.
+
+## What I got wrong about action spaces
+
+The protocol I wrote before running anything singled out the action representation. A policy that outputs joint motions seems tied to one arm. A policy that outputs wrist motions seems portable, because inverse kinematics absorbs the geometry. I trained both.
+
+| Zero-shot, correct arm model | 90% forearm | 110% forearm |
+| --- | --- | --- |
+| Joint motions | 98.8% | 100% |
+| Wrist motions | 99.6% | 100% |
+
+There was no useful difference. Both policies act in a closed loop. At every step they see the vector from the wrist to the part, and a joint command that is slightly too large is corrected on the next step. What broke both of them was a wrong value for the wrist position itself. The policy steered a wrist that existed only in the model, declared it aligned, and closed on air. Every one of those failures was logged as a grasp failure.
+
+## A cliff at the gripper tolerance
+
+The size of the miss follows from the geometry. If the true forearm is L and the model believes L̂, the two wrists differ by a vector along the forearm.
+
+‖x(q, L) − x(q, L̂)‖ = |L − L̂|
+
+The gripper accepts 12 mm of horizontal error and 12 mm of vertical error. A miss of up to 12 mm can always fit. A miss longer than 12√2 ≈ 17 mm never can. Between the two, the result depends on the slope of the forearm at the moment of the grasp. The measured curve has that shape. Success was 99.6% at 8 mm, 92% at 10 mm, 76% at 12 mm, 24% at 15 mm and 0.1% at 20 mm. The drop starts below 12 mm because the policy also contributes a few millimetres of its own.
+
+## Fixing it with a few touches
+
+If one length is wrong, it can be estimated. I had the arm touch points whose positions were known, with a measurement error on each axis, and solved for the forearm length by least squares. With d the direction of the forearm at each touch and e the elbow position, the estimate is
+
+L̂ = Σᵢ (xᵢ − eᵢ) · dᵢ / k
+
+| Measurement noise per axis | Touches | Mean length error | Mean success | Worst of 60 runs |
+| --- | --- | --- | --- | --- |
+| 3 mm | 1 | 2.5 mm | 100% | 99% |
+| 5 mm | 1 | 4.1 mm | 97.9% | 32% |
+| 5 mm | 3 | 2.1 mm | 100% | 100% |
+
+The last column is the one I would show an operator. One touch looks fine on average and still leaves an occasional swap that fails two times out of three. Three touches removed that tail here.
+
+## When the elbow bends
+
+A real arm bends under its own weight. If the bend sits after the motor encoder, the controller cannot see it. I expected this to break the result, since the bend changes with the pose and one length cannot describe it. I gave the elbow a finite stiffness and ran the same policy again on the longer forearm. The bend is quoted as the drop at the tool when a 30 cm forearm is horizontal.
+
+| Success, 110% forearm, no new demos | 10 mm bend | 20 mm | 30 mm | 40 mm |
+| --- | --- | --- | --- | --- |
+| 12 mm gripper, exact length | 100% | 99.8% | 66% | 51% |
+| 12 mm gripper, length and bend fitted | 100% | 100% | 100% | 100% |
+| 6 mm gripper, exact length | 94% | 42% | 23% | 14% |
+| 6 mm gripper, length and bend fitted | 99.9% | 99.9% | 100% | 99.7% |
+
+Fig. 03. The same policy on an arm that bends, with a wide and a narrow gripper. Mean and 95% interval over five training seeds, with ten calibrations each when touches are used.
+
+The first surprise is how much bend the policy tolerates. A 20 mm bend moved the tool by about 7 mm at the moment of the grasp, because the forearm is then steep and gravity has little leverage on it. The wide gripper absorbs that. The narrow one does not.
+
+Measuring the length better is no help. Ten touches with a 1 mm probe gave the right length to the millimetre and the same failures. Fitting one more number from the same ten touches, the stiffness of the elbow, brought success back to at least 99.7% in every case above. The model then predicts the bend at each pose.
+
+```
+bend  = torque(q, length) / stiffness      # gravity on the forearm and tool
+wrist = forward_kinematics(q, length, bend)
+fit length and stiffness on the ten touches
+```
+
+On the shorter forearm, the narrow gripper stayed at 89% even with both numbers fitted. There the policy itself misses by 4 mm. That is the point where calibration has done its work and new demonstrations are worth collecting.
+
+## Where the robot comes in
+
+Fig. 04. S1 arm assemblies, from the product render on the Pulsar Robotics website. The experiment on this page does not use this geometry.
+
+S1 is the reason I asked the question. I have no S1 transfer trials that I can publish, and the numbers above say nothing about its accuracy. What carries over is the order of operations. After a swap, calibrate first, run the old policy second and collect demonstrations only for what still fails.
+
+## Limitations
+
+- The arm is in balance at every step. There is no vibration, contact force or friction, and only the elbow bends. A gripper that pushes the part, or play in a joint that depends on direction, would not be captured by two numbers.
+- The policy is given the exact position of the part. A camera mounted on the arm would also move after a swap, and its calibration would enter the same error budget.
+- Only one parameter changes. A different gripper changes the contacts, which no kinematic model can correct.
+- Training from scratch succeeds with 20 to 50 demonstrations because the task is easy. The advantage of reuse should be read at five demonstrations and below.
+
+## What’s next
+
+The next version belongs on hardware, with two forearms and one part. I would log the commanded wrist position, the wrist position measured from outside and the outcome of each grasp. I would fit the length first and add the stiffness only if the error grows with reach. If grasps still fail after that, the remaining gap is dynamics or perception, and new demonstrations start to earn their cost.
+
+## Acknowledgements
+
+S1 is the work of the whole Pulsar Robotics team, [listed here](https://www.pulsar-robotics.com/about-us/).
+
+The experiments on this page were designed, coded and run with Claude, from Anthropic, on my laptop in December 2026, and the text was drafted with it. [Script](https://rayan-elidrissi.github.io/articles/pulsar/lab/pulsar.py) · [Bending elbow](https://rayan-elidrissi.github.io/articles/pulsar/lab/pulsar_bend.py) · [Results](https://rayan-elidrissi.github.io/articles/pulsar/lab/results/pulsar.json) · [Bend results](https://rayan-elidrissi.github.io/articles/pulsar/lab/results/pulsar_bend.json) · [How to rerun it](https://rayan-elidrissi.github.io/articles/pulsar/lab/reproduce.txt)
+
+## References
+
+1. M. Laskey et al. [DART: Noise Injection for Robust Imitation Learning](https://arxiv.org/abs/1703.09327). CoRL 2017.
+2. Open X-Embodiment Collaboration. [Open X-Embodiment: Robotic Learning Datasets and RT-X Models](https://arxiv.org/abs/2310.08864). 2023.
+3. L. Y. Chen et al. [Mirage: Cross-Embodiment Zero-Shot Policy Transfer with Cross-Painting](https://arxiv.org/abs/2402.19249). RSS 2024.
+4. K. Lynch and F. Park. [Modern Robotics: Mechanics, Planning, and Control](http://modernrobotics.org). Cambridge University Press, 2017.
+
+Related study · [VIBE and hand identity tracking](https://rayan-elidrissi.github.io/articles/vibe/)
+
+## Related research
+
+- [3D hand reconstruction and inference latency](https://rayan-elidrissi.github.io/articles/hand/)
+- [VIBE and hand identity tracking](https://rayan-elidrissi.github.io/articles/vibe/)
+
+
+# A crowd count can be right for the wrong reasons
+
+[Original article](https://rayan-elidrissi.github.io/articles/crowd/)
+
+Rayan El Idrissi · Computer vision · P2PNet study · December 2026
+
+Research post · Controlled replication on synthetic crowds
+
+[P2PNet paper](https://arxiv.org/abs/2107.12746) · [Code](https://rayan-elidrissi.github.io/articles/crowd/lab/crowd.py) · [Results](https://rayan-elidrissi.github.io/articles/crowd/lab/results/crowd.json) · [Project notes](https://github.com/rayan-elidrissi/point-based-crowd-counting)
+
+I trained a small point-based crowd counter and kept only the images where its count was right to within one person. Those images still contained nine localisation mistakes each. The model had missed some heads, invented as many others, and the errors cancelled. I came to this through P2PNet, a method that predicts one point per head. Its central idea, giving each person exactly one prediction, turns out to be worth far more than cleaning up duplicates afterwards.
+
+Fig. 01. Left, each dot is one of 300 test images. A model whose count reflected its mistakes would lie on the grey line. Right, share of heads missed where people are far apart and where they are close together, with the range over three training seeds.
+
+## Results
+
+| Mean of 3 seeds, 52 people per image | Counting error | Mistakes per image | nAP | Missed, densest quarter |
+| --- | --- | --- | --- | --- |
+| Nearest head gets credit | 21.9 | 71.7 | 0.23 | 94% |
+| Nearest head, duplicates removed | 11.0 | 22.4 | 0.68 | 61% |
+| One-to-one matching | 2.6 | 11.7 | 0.95 | 27% |
+| One-to-one, duplicates removed | 2.6 | 10.7 | 0.94 | 27% |
+
+A mistake is a missed head or a point with no head near it. The best model makes 11.7 of them and reports a counting error of 2.6. The count hides 78% of what went wrong.
+
+## What a count cannot see
+
+Counting is usually scored by mean absolute error. With FN missed heads and FP false points in an image,
+
+counting error = |FP − FN|     mistakes = FP + FN
+
+The first can be zero while the second is large. If the output is one number for an entire square, that may be acceptable. If it is used to find where a crowd is becoming dangerous, it is not. The model missed 4% of heads in the sparsest quarter and 27% in the densest. The missing people are in the places that matter.
+
+## Giving every point a job
+
+The network looks at the image on a grid. Each of its 1,024 cells proposes one point and a score. Training has to decide which proposals are right. The simple rule rewards every proposal close to a head. Around one person, several cells qualify, and all of them learn to fire.
+
+P2PNet [1] uses the Hungarian algorithm to pick a single proposal for each head. The chosen set minimises the total cost over all pairs of proposal i and head j,
+
+cost(i, j) = τ ‖pᵢ − gⱼ‖ − sᵢ
+
+where s is the proposal’s score. Everything unmatched is trained as background, including a near duplicate. DETR [2] uses the same idea for boxes.
+
+## Could a cleanup step do the same?
+
+The usual remedy for duplicates is non-maximum suppression. It keeps the best point and deletes its neighbours within a radius. Comparing against a model without it would have been unfair, so I tuned the radius and the score threshold on 100 validation images for both methods.
+
+It helps the simple rule a great deal, from 72 mistakes to 22. It cannot catch up. Suppression needs a radius, and in a dense crowd the distance between two people is as small as the distance between two duplicates. Any radius that removes the second also removes the first. That model still missed 61% of heads in the densest quarter.
+
+One-to-one matching learns the difference from the image. Adding suppression on top of it changed little.
+
+## How the experiment works
+
+I render crowds of 20 to 89 people with perspective, so that heads shrink and crowd together towards the back. Heads that are mostly hidden are removed from the labels. Each model sees 500 training images for 450 steps, with the same architecture, seeds and schedule. Only the assignment rule changes.
+
+```
+one_to_one: rows, cols = linear_sum_assignment(tau * dist - score)
+nearest:    rows = where(dist.min(1) < 4 px)
+```
+
+A prediction counts as correct if it falls within half the average distance to the three nearest heads, following the normalised average precision (nAP) of the paper. Ten pixels are a small miss in the foreground and the wrong person in the back row.
+
+## Limitations
+
+- The images are synthetic, 128 pixels wide, with a network of seven layers. The numbers compare training rules. They are not comparable with published results on ShanghaiTech.
+- Training is short. Longer training would lower all the errors and might narrow the gap.
+- The threshold is tuned to minimise counting error, as a counting product would do. Another choice would trade missed heads for false ones.
+- The public repository of my earlier P2PNet replication contains notes only. The code for this page is separate and complete.
+
+## What’s next
+
+The dense quarter is where the remaining errors are. Two explanations fit the results. The grid may be too coarse to separate two heads that fall in one cell, or the features may be too blurred to tell them apart. Doubling the grid while keeping the features fixed would separate the two.
+
+## Acknowledgements
+
+The method and the matching formulation belong to the authors of P2PNet. My work is the replication and the comparison above.
+
+The experiment code for this page was written with Claude, from Anthropic, and run on my laptop in December 2026. [Script](https://rayan-elidrissi.github.io/articles/crowd/lab/crowd.py) · [Raw results](https://rayan-elidrissi.github.io/articles/crowd/lab/results/crowd.json) · [How to rerun it](https://rayan-elidrissi.github.io/articles/crowd/lab/reproduce.txt)
+
+## References
+
+1. Q. Song et al. [Rethinking Counting and Localization in Crowds: A Purely Point-Based Framework](https://arxiv.org/abs/2107.12746). ICCV 2021.
+2. N. Carion et al. [End-to-End Object Detection with Transformers](https://arxiv.org/abs/2005.12872). ECCV 2020.
+
+Related study · [Estimating mosquito population change](https://rayan-elidrissi.github.io/articles/population/)
+
+## Related research
+
+- [VIBE and hand identity tracking](https://rayan-elidrissi.github.io/articles/vibe/)
+- [Estimating mosquito population change](https://rayan-elidrissi.github.io/articles/population/)
+
+
+# What changed between two mosquito surveys?
+
+[Original article](https://rayan-elidrissi.github.io/articles/population/)
+
+Rayan El Idrissi · Mathematical modelling · Field observations · December 2026
+
+Research post · Public data
+
+[Code](https://rayan-elidrissi.github.io/articles/population/lab/population.py) · [Results](https://rayan-elidrissi.github.io/articles/population/lab/results/population.json) · [Chicago data](https://data.cityofchicago.org/d/jqe8-8r6s)
+
+In week 30 of 2024, the City of Chicago’s mosquito survey recorded 987 mosquitoes. A week later it recorded 2,728. The count rose by a factor of 2.8. Once I account for the number of samples and the noise of trapping, my estimate for the change in density is 1.6, with a 90% interval from 1.03 to 2.41. The mosquitoes probably increased. The data give only a one in five chance that they doubled.
+
+Fig. 01. Left, observed mosquitoes per record and the density inferred by the model. Right, the false decline that appears in a constant population when missed visits are stored as zeros.
+
+## Results
+
+| Week 31 against week 30 | Ratio |
+| --- | --- |
+| Raw count | 2.76 |
+| Count per sample record | 2.33 |
+| Model estimate of density, median | 1.60 |
+| Model estimate, 90% interval | 1.03 to 2.41 |
+| Probability that density rose | 96% |
+| Probability that it at least doubled | 20% |
+
+## Start with the denominator
+
+Week 31 had 102 sample records and week 30 had 86. More sampling finds more mosquitoes. Dividing by the number of records brings the ratio from 2.76 to 2.33. Select a week in the figure to see both quantities.
+
+A record is a sample entry. One visit to a trap can produce several, so records measure effort only approximately.
+
+## Then ask how noisy a week is
+
+I modelled the count in week t as a negative binomial around the effort eₜ times a hidden density. The logarithm of that density follows a random walk.
+
+yₜ ~ NegBin(eₜ exp(zₜ), k)    zₜ = zₜ₋₁ + σ εₜ
+
+The parameter k controls how much weekly counts scatter around their mean, beyond what chance alone would give a Poisson count. The parameter σ controls how fast the density can move. Both are estimated from the 18 weeks of data. The posterior median of k is 21, with a 90% interval from 7 to 73. That corresponds to a weekly scatter of roughly 20% that has nothing to do with the population.
+
+This explains the drop from 2.33 to 1.60. Week 30 sits below its neighbours and week 31 sits above them. The model attributes part of each deviation to a noisy week. If you believed the noise was smaller, you would believe the jump was larger. The data cannot settle that on their own, and the wide interval says so.
+
+## Checking the model
+
+I hid each interior week in turn and predicted it from the others. All 16 observations fell inside their 90% intervals. With good calibration I would expect about 14. The intervals are therefore on the wide side, which is the safer error. Four independent chains agreed, with the largest R-hat [1] at 1.003.
+
+## An empty trap and a missed visit
+
+A much larger error can enter before any model runs. A trap that was checked and found empty is a zero. A trap that nobody checked is not. A spreadsheet can store both as 0.
+
+I simulated two surveys of a population that does not change and removed some visits from the second. When 30% of visits were missed and stored as zeros, the population appeared to fall by 29%. At 50% it appeared to halve. Dropping the missed visits from the average kept the error near 2%. No later analysis can recover from this mistake, because the evidence that a visit was missed is gone.
+
+## Where this comes from
+
+I met this problem while modelling how climate and habitat affect populations observed only occasionally. Differential equations described the aggregate and agent-based simulations described the variation between sites. Both have to be connected to field counts through a model of how the counting was done. The Chicago data are a public stand-in that lets me show that step.
+
+## Limitations
+
+- The city’s records are summed over sites. The set of sites visited can change from week to week, and the model does not know that. Comparing only the sites sampled in both weeks would be the first improvement.
+- The model uses no weather. Rain or heat could explain part of the rise, or change how many mosquitoes enter a trap without changing how many exist.
+- Density here means mosquitoes per record. It is an index and gives no population size.
+
+## What’s next
+
+A version with one density per site and shared weekly noise would separate a citywide change from a few productive traps. It needs the site-level table, which the city publishes.
+
+## Acknowledgements
+
+Data from the City of Chicago Data Portal.
+
+The experiment code for this page was written with Claude, from Anthropic, and run on my laptop in December 2026. [Script](https://rayan-elidrissi.github.io/articles/population/lab/population.py) · [Raw results](https://rayan-elidrissi.github.io/articles/population/lab/results/population.json) · [How to rerun it](https://rayan-elidrissi.github.io/articles/population/lab/reproduce.txt)
+
+## References
+
+1. A. Vehtari et al. [Rank-normalization, Folding, and Localization: An Improved R-hat](https://arxiv.org/abs/1903.08008). Bayesian Analysis, 2021.
+2. City of Chicago. [West Nile Virus Mosquito Test Results](https://data.cityofchicago.org/d/jqe8-8r6s).
+
+Related study · [Crowd localization with P2PNet](https://rayan-elidrissi.github.io/articles/crowd/)
+
+## Related research
+
+- [Crowd localization with P2PNet](https://rayan-elidrissi.github.io/articles/crowd/)
+
+
+# How far does a hand move while a model runs?
+
+[Original article](https://rayan-elidrissi.github.io/articles/hand/)
+
+Rayan El Idrissi · On-device inference · 3D hand reconstruction · December 2026
+
+Research post · Measured on a laptop CPU, with a simulated camera pipeline
+
+[Code](https://rayan-elidrissi.github.io/articles/hand/lab/hand.py) · [Results](https://rayan-elidrissi.github.io/articles/hand/lab/results/hand.json)
+
+A camera delivers a frame every 8.3 milliseconds. A hand model needs 9. That gap of 0.7 ms looks harmless. If the system processes every frame, the pose on screen is more than 400 ms old after five seconds, and 3.5 cm from the real hand. If it skips to the newest frame, the pose is 17 ms old and 5 mm away. I had designed a benchmark for 3D hand reconstruction on Snapdragon hardware. This laptop version shows why accuracy, latency and scheduling must be measured together.
+
+Fig. 01. Error and age of the displayed pose as inference slows down, for a camera at 120 frames per second. The service times have the shape measured on my laptop, scaled to each mean. Ten seconds of simulated motion.
+
+## Results
+
+| Build, 4 CPU threads | p50 | p95 | p99 | Joint error |
+| --- | --- | --- | --- | --- |
+| FP32 | 2.40 ms | 2.97 ms | 3.91 ms | 4.01 mm |
+| FP32, operators fused | 2.19 ms | 2.66 ms | 3.43 ms | 4.01 mm |
+| FP32, fused, channels last | 2.07 ms | 2.49 ms | 2.93 ms | 4.01 mm |
+| INT8, fused | 1.14 ms | 1.53 ms | 2.23 ms | 4.07 mm |
+
+Eight-bit integers halved the median latency and added 0.06 mm of error. Errors assume a palm 9 cm long. The builds were timed in alternation, 600 frames each, so that all of them saw the same state of the machine.
+
+## Two clocks for the same prediction
+
+Every prediction describes the past. The usual accuracy compares it with the hand at the moment of capture. A user compares it with the hand at the moment of display. If t_c is the capture time and t_d the display time, the second error is bounded by
+
+‖x̂(t_c) − x(t_d)‖ ≤ ‖x̂(t_c) − x(t_c)‖ + ‖x(t_d) − x(t_c)‖
+
+The first term belongs to the model. The second is how far the hand moved while the system worked. At 50 cm/s and 35 ms it is 17.5 mm, whatever the network does. Try other values.
+
+## The model under test
+
+I trained a small convolutional network to predict 21 joints in three dimensions from a 64 by 64 image. The images are drawings of a parametric hand with random position, rotation, scale and finger curl. The network has six convolution layers and a linear head. It is much simpler than a production hand model. Its role is to give a real latency distribution and a real accuracy cost for each optimisation.
+
+The average error of 4 mm hides a difference. Palm joints were off by 1.5 mm and fingertips by 7.8 mm. Quantisation raised the palm error by 6% and left the fingertips almost unchanged. A pinch is made with fingertips, so a benchmark for interaction should report them on their own line.
+
+## A queue that never recovers
+
+I then fed a moving hand through the pipeline. A camera produces 120 frames per second, a worker processes them one at a time and a 60 Hz display shows the latest result. Each frame takes a time drawn from the measured distribution, scaled to represent a slower device.
+
+| Mean inference 9 ms, camera interval 8.3 ms | Median age | Error on screen | Frames processed |
+| --- | --- | --- | --- |
+| Queue every frame | 417 ms | 34.6 mm | 100% |
+| Newest frame only | 17 ms | 5.1 mm | 92% |
+
+The queue gains 0.7 ms of delay per frame and never gives it back. After ten seconds the display is most of a second behind. The policy that throws away 8% of the frames is the accurate one. At 5 ms per frame the two policies are indistinguishable, which is how this bug passes a test on a fast development machine and appears on the target device.
+
+```
+frame = camera.queue.get()           # processes everything, falls behind
+frame = camera.latest(drop_old=True) # always works on the present
+```
+
+## Predicting the present
+
+If the delay is known, the system can extrapolate. I estimated joint velocity from two recent predictions and advanced the pose by its age. At 20 ms per frame this cut the error on screen from 6.9 to 5.7 mm. At 2 ms it made things slightly worse, 4.6 against 4.4 mm. Velocity estimated from noisy joints is noisier still, and there was little delay to repair. The break-even point here was between 9 and 12 ms. Adaptive filters such as the 1€ filter [1] address the same trade between jitter and lag.
+
+## What this says about Snapdragon
+
+I do not report Snapdragon numbers here. An accelerator on a phone has different operators, memory costs and thermal limits, and a laptop CPU predicts none of them. The structure of the benchmark transfers. It changes one optimisation at a time, times the builds in alternation, attaches the capture time to every prediction and evaluates the pose at display time. Energy per frame has to be added on the device.
+
+## Limitations
+
+- The images are synthetic line drawings with noise. The joint errors say nothing about real photographs.
+- The 9 to 20 ms cases rescale laptop timings. A device that heats up has a distribution that changes shape over time.
+- The age of the queued frames depends on the length of the test. Ten seconds is short for a real session.
+- Display and camera run on aligned clocks, which removes some jitter that real hardware has.
+
+## What’s next
+
+The next split is between a wrist crossing the image and fingers closing on a small object. The first is dominated by delay and the second by fingertip accuracy. The right point on the latency and accuracy curve is probably different for each.
+
+## Reproducing it
+
+The experiment code for this page was written with Claude, from Anthropic, and run on my laptop in December 2026. [Script](https://rayan-elidrissi.github.io/articles/hand/lab/hand.py) · [Raw results](https://rayan-elidrissi.github.io/articles/hand/lab/results/hand.json) · [How to rerun it](https://rayan-elidrissi.github.io/articles/hand/lab/reproduce.txt)
+
+## References
+
+1. G. Casiez, N. Roussel and D. Vogel. [1€ Filter: A Simple Speed-based Low-pass Filter for Noisy Input in Interactive Systems](https://doi.org/10.1145/2207676.2208639). CHI 2012.
+2. B. Jacob et al. [Quantization and Training of Neural Networks for Efficient Integer-Arithmetic-Only Inference](https://arxiv.org/abs/1712.05877). CVPR 2018.
+3. F. Zhang et al. [MediaPipe Hands: On-device Real-time Hand Tracking](https://arxiv.org/abs/2006.10214). 2020.
+
+Related study · [VIBE and hand identity tracking](https://rayan-elidrissi.github.io/articles/vibe/)
+
+## Related research
+
+- [VIBE and hand identity tracking](https://rayan-elidrissi.github.io/articles/vibe/)
+- [GPU memory placement for neural networks](https://rayan-elidrissi.github.io/articles/memory/)
+
+
+# When does a file become part of a dataset?
+
+[Original article](https://rayan-elidrissi.github.io/articles/sirius/)
+
+Rayan El Idrissi · SIRIUS, built with Ali B. · Sui Foundation hackathon · Consistency audit, December 2026
+
+Engineering post · Code audit, fix and simulation
+
+[Video demo](https://www.youtube.com/watch?v=xlXxQPLIW24) · [SIRIUS code](https://github.com/rayan-elidrissi/sirius) · [Fix and tests](https://rayan-elidrissi.github.io/articles/sirius/lab/sirius-fix.patch) · [Results](https://rayan-elidrissi.github.io/articles/sirius/lab/results/sirius_localnet.json)
+
+At a Sui Foundation hackathon, Ali B. and I built SIRIUS, a versioning layer for datasets. Commits live on the Sui blockchain, file contents on Walrus storage. The contract refuses a commit whose parent is out of date, so two people should not be able to overwrite each other. Replaying our code in all 20 orders in which two commits can interleave showed otherwise. In 6 of them, one person’s edit silently replaced the other’s. In all 20, files vanished from the dataset. A fix brings both to zero, and the counts are the same on a private Sui network running the real contract. That network also exposed a bug my first tests had hidden: the permission check refused everyone. The fixed version also speaks the interface Sui uses today, which the original did not.
+
+Fig. 01. Five simulated people editing 20 shared files over eight hours, 300 runs per point. All three designs include the full file list in each commit. They differ in how they treat a version published while someone was reviewing.
+
+## Results
+
+| Two people edit the same file, 20 orders | Edit silently replaced | Waiting edit erased | Files missing |
+| --- | --- | --- | --- |
+| Hackathon code, one server each | 6 | 0 | 20 |
+| Hackathon code, one shared server | 0 | 18 | 20 |
+| Fixed code, either setup | 0 | 0 | 0 |
+
+The hackathon rows were measured with one repair already in place, the permission check described below. Without it, the second person cannot upload at all.
+
+These counts come from the TypeScript code of the project. I first obtained them against a simulated Sui node, then again on a private network with the real contract and signed transactions. The two sets agree in every cell. The three columns are three separate bugs, and none of them shows in a demo with one user and one file.
+
+## Bug one. The check guards the wrong window
+
+The Move contract compares the parent supplied by the client with the current head of the repository. If they differ, it aborts with «E_FORK_DETECTED». That is optimistic concurrency control [1]. It works when the parent is the version the author was looking at.
+
+Our client did something else. [CommitUseCase.ts](https://github.com/rayan-elidrissi/sirius/blob/HEAD/Backend/src/application/usecases/CommitUseCase.ts) asked the chain for the head at the moment of the commit and passed that value as the parent. In outline:
+
+```
+stage(file)                    # the author looks at version 4
+...review for ten minutes...   # someone publishes version 5
+parent = chain.head()          # returns 5
+push(parent, manifest)         # 5 == 5, accepted
+```
+
+A second function, one layer below, then ignored the parent it received and read the head again. The comment above it says why: “This ensures we never have a fork error”. It did. The error was the protection. We had removed the warning and kept the accident.
+
+## Bug two. A shared waiting room
+
+Reading the code had not revealed this one. Running it did. Files wait in a local table between upload and commit, and that table recorded the repository without recording the author. With two people on one server, the first commit published whatever was waiting, then emptied the table for everyone.
+
+In 18 of 20 orders, someone’s edit was no longer waiting and had not been accepted as their commit. The two remaining orders are those in which one person finishes before the other starts. Each waiting file now carries the address of its author, and a commit takes and clears only that author’s files.
+
+## Bug three. A commit forgets what it does not mention
+
+The manifest of a commit listed the files staged for that commit. Cloning reads the manifest of the latest commit and nothing else. If a dataset has three files and I commit a correction to one of them, the next person receives one file.
+
+Git avoids this by making each commit point to a complete tree. The fixed client does the same. It starts from the file list of the current version and applies the author’s files on top.
+
+## Bug four. A check that refused everyone
+
+Before an upload, the server asks the contract whether the caller may write. The contract answers with two values, the bytes of a boolean and the name of its type. Our code decoded the second one. The word «bool» is never equal to 1, so the answer was always no, even for the owner.
+
+Uploads by the owner still worked, because the server compares the owner’s address separately. A collaborator could not upload, and nobody could clone. My first tests had replaced this check with a function that says yes, which is how they missed it. They showed what two collaborators would do to each other once let in. They did not show that the door was locked.
+
+The fix reads the right value. It also lets writers clone, since the contract’s list of readers does not include them.
+
+## Racing on the real contract
+
+A simulated node handles one request at a time. A blockchain has to order transactions that arrive together. So I had several people prepare and sign a commit on the same version, then sent all the transactions at once.
+
+| Fixed code | Races | Exactly one accepted | All files kept after retries |
+| --- | --- | --- | --- |
+| Two people | 40 | 40 | 40 |
+| Five people | 40 | 40 | 40 |
+| Two people, first commit of a repository | 20 | 20 | 20 |
+
+The contract also let exactly one commit through with the hackathon client. It was right all along. But after the retries, files were missing in all 100 of those races, because each commit still listed only its own files.
+
+A commit cost 0.0034 SUI at the gas price of the private network. It took 0.5 seconds on my laptop with a single validator, which says little about a public network.
+
+## A faster answer, an older truth
+
+SIRIUS talked to Sui through JSON-RPC. The public servers have since switched that interface off, so the hackathon version can no longer read or commit on the public testnet. The fixed version uses its successor, gRPC. All the counts above stayed the same.
+
+The move created a new bug, and a check written for it caught it. The new interface confirms a commit before the server that confirmed it shows the result. I published 30 commits in a row and read the head immediately after each one.
+
+| 30 commits in a row | Old version read | Commit failed |
+| --- | --- | --- |
+| Return as soon as the network confirms | 15 | 15 |
+| Wait until the server shows the commit | 0 | 0 |
+
+Without the wait, every commit that went through was followed by a read of the previous version, and the next commit, prepared from outdated data, was rejected. It resembles the first bug, one layer lower: acting on a version that is no longer the latest. The server now waits until the commit can be read before it answers.
+
+## Refuse less, lose nothing
+
+The simplest repair is to pin the version seen at staging and refuse the commit if anything has changed since. It is safe and tiring. I simulated five people who each edit about every 30 minutes, with some files more popular than others and three seconds to sign.
+
+| Mean review time | Silent overwrites, original rule | Refused, whole version pinned | Refused, same file checked |
+| --- | --- | --- | --- |
+| 30 seconds | 0.8% | 7.2% | 1.5% |
+| 5 minutes | 7.1% | 33.7% | 7.3% |
+| 30 minutes | 19.6% | 56.3% | 17.8% |
+
+Pinning refuses a third of commits at five minutes, mostly because an edit to one label blocks an edit to an unrelated image. The fix therefore compares files. For each staged file, it asks whether that file differs between the version the author started from and the current one.
+
+```
+if head[path] != base[path]: refuse(path)   # someone changed this file
+files  = head + staged                      # otherwise keep both edits
+parent = head                               # the contract still guards signing
+```
+
+Both rules lose no edit. The second refuses 7.3% of commits at five minutes, and 6.8 of those points are two people changing the same file. The rest are commits published during the three seconds of signing, which the contract catches.
+
+A refusal names the file and leaves the edit waiting. When the two people touch different files, both edits reach the final version in all 20 orders, after at most one retry each.
+
+## Do the tests test anything?
+
+Each part of the fix was broken on purpose to find out. Restoring the second head read, the bug behind that reassuring comment, left all 19 tests green. None of them covered a commit published while the manifest was uploading. A twentieth test now does. Undoing any of the four parts, the parent, the file check, the full list or the separate waiting files, makes at least one test fail.
+
+## Three smaller findings
+
+- When a wallet estimates the gas of a commit whose parent is out of date, the estimate already fails. The refusal then appears in the wallet as a technical error, before our clearer message can be shown.
+- The field called «merkleRoot» holds a SHA-256 hash of the manifest text. It proves that the manifest is intact. It cannot prove that one file belongs to a commit without the whole manifest, which is what a Merkle tree provides.
+- The clone path filled the decryption nonce with zeros because the manifest did not store it. The fix stores it. Files committed earlier cannot be decrypted from a clone and must be uploaded again.
+
+## Limitations
+
+- The network was private, with one validator, on one laptop. Walrus, the key service, the database and the wallet window are still simulated. On the public testnet, the fixed version found our contract and simulated the creation of a repository. It has not published anything there.
+- The fourth bug follows from the answer format declared by the Sui library. I could not replay it on the original interface, which the servers no longer offer.
+- The tests treat stage, prepare and push as three steps. They cover two people with one edit each, plus the upload case above.
+- By default, the server records the version current at upload. Someone who edits an old copy for an hour and then uploads it can still replace newer work. The server accepts the version they started from, but our interface does not send it yet.
+- A commit now keeps every file, so removing one from a dataset needs an explicit operation that does not exist yet.
+- The people in the simulation follow random timings that I chose. The percentages depend on those choices. The zeros do not.
+
+## What’s next
+
+The fix is available here as a patch and is not in the public repository yet. The next step is a real commit on the public testnet, signed from a wallet in the browser. After that, the interface should send the version each person opened and explain a refusal that happens in the wallet.
+
+## Acknowledgements
+
+SIRIUS was built by Ali B. and me. The bugs described here are in our shared code. Any mistake in this analysis is mine.
+
+The audit, the fix, its tests, the network experiment and the simulation were prepared with Claude, from Anthropic, and run on my laptop in December 2026. [Patch](https://rayan-elidrissi.github.io/articles/sirius/lab/sirius-fix.patch) · [Results with the real contract](https://rayan-elidrissi.github.io/articles/sirius/lab/results/sirius_localnet.json) · [Results with a simulated node](https://rayan-elidrissi.github.io/articles/sirius/lab/results/sirius_code.json) · [Network test](https://rayan-elidrissi.github.io/articles/sirius/lab/sirius_localnet.cjs) · [Simulation](https://rayan-elidrissi.github.io/articles/sirius/lab/sirius.py) · [Simulation results](https://rayan-elidrissi.github.io/articles/sirius/lab/results/sirius.json) · [How to rerun it](https://rayan-elidrissi.github.io/articles/sirius/lab/reproduce.txt)
+
+## References
+
+1. H. T. Kung and J. T. Robinson. [On Optimistic Methods for Concurrency Control](https://doi.org/10.1145/319566.319567). ACM TODS, 1981.
+2. Git documentation. [git push --force-with-lease](https://git-scm.com/docs/git-push#Documentation/git-push.txt---force-with-leaseltrefnamegt). The same trap, with a background fetch playing the role of the late read.
+3. SIRIUS sources. [sirius.move](https://github.com/rayan-elidrissi/sirius/blob/HEAD/Move/sources/sirius.move) and [schema.prisma](https://github.com/rayan-elidrissi/sirius/blob/HEAD/Backend/prisma/schema.prisma).
+
+Related study · [Edge caching and local demand](https://rayan-elidrissi.github.io/articles/cache/)
+
+## Related research
+
+- [Edge caching and local demand](https://rayan-elidrissi.github.io/articles/cache/)
+
+
+# Which tensor earns its place in GPU memory?
+
+[Original article](https://rayan-elidrissi.github.io/articles/memory/)
+
+Rayan El Idrissi · Systems · December 2026
+
+Research post · Measured on an RTX 5070 Laptop GPU
+
+[Code](https://rayan-elidrissi.github.io/articles/memory/lab/memory.py) · [Results](https://rayan-elidrissi.github.io/articles/memory/lab/results/memory.json)
+
+Training a network stores activations on the way forward and reads them on the way back. When they do not fit, some can wait in host memory. I spent my effort on choosing which ones to move. On a synthetic schedule, that choice hardly mattered. Fetching them early did, and cut the cost at 80% of the memory from 29% to 1%. Then I trained real networks. Moving activations early was still far better than PyTorch’s built-in option, and throwing them away to compute them again was usually better than both.
+
+Fig. 01. Added time per step against keeping everything on the GPU, as the memory budget shrinks. Median of nine runs, each paired with a resident run just before and just after it.
+
+## Results
+
+| Added step time | Pyramid, 80% | Pyramid, 40% | Fast kernels, 40% | Time to decide |
+| --- | --- | --- | --- | --- |
+| On demand | +29% | +78% | +177% | < 0.4 ms |
+| Largest first, prefetched | +1% | +38% | +126% | ≤ 0.1 ms |
+| Longest gap first, prefetched | +1% | +38% | +127% | ≤ 0.1 ms |
+| Search in a timing model | +1% | +36% | +158% | 17–55 ms |
+
+These numbers come from a schedule of synthetic kernels, which isolates the effect of timing. [Real training](https://rayan-elidrissi.github.io/articles/memory/#training) follows below.
+
+## The setting
+
+I built a schedule that has the memory shape of a training step. Sixteen layers run forward, then backward in reverse order. Layer i writes an activation that its own backward step will read. The first activation therefore waits the longest and the last one hardly at all. “Pyramid” uses sizes from 96 MB down to 8 MB, like a convolutional network. “Uniform” uses sixteen tensors of 40 MB. “Fast kernels” is the pyramid with half the computation, so transfers have less work to hide behind.
+
+The code calls the CUDA driver directly. There is no framework between the schedule and the hardware, so nothing else allocates, caches or reorders. Three queues run in parallel. One computes, one copies out and one copies in. The link moved 13.8 GB/s in each direction for large transfers.
+
+## When matters more than which
+
+Bringing back a tensor of s bytes over a link of bandwidth β takes s/β. If the copy can start while the GPU is doing something else for g milliseconds, the step is delayed by
+
+stall = max(0, s/β − g)
+
+On-demand loading sets g to zero, so each copy is paid in full. A 96 MB activation costs about 7 ms, more than the 2.5 ms forward pass of its layer. Prefetching starts the same copy as soon as earlier tensors leave enough space. All four policies in the 80% pyramid moved the same 192 MB. Three of them hid nearly all of it.
+
+This is why the ranking rule had so little room. The rules “largest first” and “longest gap first” often select the same tensors, because early layers are both large and idle. Where they differ, the prefetch absorbs the difference. The uniform workload, in which every size is equal, shows the same pattern.
+
+## How the clever policy lost
+
+The search policy used a small model of the three queues to try exchanges and keep the best plan. The model was good. Its predicted overhead was within 1.3 points of the measurement in the median case and 6.9 points at worst. I also enumerated all 65,536 subsets for one workload, and the search had found the optimum of the model.
+
+It still lost at the 40% budget with fast kernels, +158% against +126%. The plan had been computed while the laptop GPU was running at a reduced clock. Kernels looked slower than they would be during the benchmark, so moving more data looked free. The search chose to move 468 MB. The simple rules moved 368 MB. An optimiser is only as good as the timings it is given, and on a laptop those timings drift within a minute.
+
+Planning time matters too. The search took up to 55 ms, about one full training step. That is acceptable once per run and unacceptable inside the loop.
+
+## On real networks
+
+I trained three networks in PyTorch on the same GPU. A Transformer with 38 million parameters, “GPT” in the table, predicts the next byte of Python source files. A wider one has 143 million. A ResNet reads enlarged handwritten digits. For each block, the program can keep its activations, move them to host memory or discard them and run the block again during the backward pass [1]. I measured the peak memory and the step time of 133 plans.
+
+| Added step time, fastest plan that fits | GPT, 75% | GPT, 60% | Wide, 75% | Wide, 60% | ResNet, 75% | ResNet, 60% |
+| --- | --- | --- | --- | --- | --- | --- |
+| PyTorch save_on_cpu | +132% | +197% | +84% | +125% | +82% | +112% |
+| Offload, prefetched | +40% | +60% | +7% | – | +24% | +39% |
+| Recompute | +11% | +23% | +8% | +15% | +12% | +26% |
+| Offload and recompute | +13% | +23% | +12% | +16% | +13% | +19% |
+
+Fig. 03. Added time per training step when the peak must stay under a share of its normal value. Each point is the fastest measured plan of its kind, median of five runs, each paired with a normal step before and after. A missing point means that no plan of that kind fitted.
+
+My prefetching beats the option built into PyTorch by a factor of three to twelve at the 75% budget, because «save_on_cpu» waits for every copy. Recomputing beats my prefetching on two networks out of three. Differences of a few points on the Transformer and the ResNet are within the noise. The wide Transformer is the steadiest measurement, with runs that agree within one or two points in most cases.
+
+## A hidden copy still costs time
+
+My timing model said that three blocks of the Transformer could be moved for free, since the copies fit behind the computation. The measured cost was 14%. To find out why, I ran the same copies while keeping the originals on the GPU, so that nothing ever waited for them. The step still slowed down by about 20%. The copies and the bookkeeping around them slow the work they hide behind.
+
+That gives a simple comparison. A moved block cost 2 to 4 ms on this laptop, even when its copy was well hidden. Running a block again costs its forward time.
+
+| Per block | Copy, one way | Forward pass | Cheaper in practice |
+| --- | --- | --- | --- |
+| Transformer | 7.0 ms | 1.3 ms | Recompute |
+| Wide Transformer | 11.8 ms | 3.6 ms | About equal |
+| ResNet, first block | 6.9 ms | 1.2 ms | Recompute |
+
+Wider layers tip the balance. In a Transformer, the computation of a layer grows with the square of its width and its activations grow in proportion. Past some width, moving should win. The wide network here sits close to that point.
+
+## Can the planner learn from its mistakes?
+
+The timing model ignored the cost of hidden copies, so it liked moving too much. On the Transformer it picked plans that cost up to ten points more than the best one. I let it try its five favourite plans for a few real steps and keep the fastest. That helped in some cases and hurt in others, because one short trial is as noisy as the differences it has to judge. The better repair is to put that cost in the model.
+
+## Making the measurement trustworthy
+
+My first results were unusable. Repeated runs of the same schedule differed by 15% as the GPU moved between power states. I made three changes.
+
+- Every run is divided by the mean of two resident runs, one immediately before and one immediately after. The order of policies is shuffled.
+- Kernel durations are calibrated inside the benchmark, at the clock speed the benchmark sees. Before this, the timing model was wrong by a factor of two.
+- A separate checking run writes a different value into each tensor, erases it on the GPU after it is copied out, and verifies it after reload. A schedule that reads too early fails.
+
+```
+overhead = t_policy / mean(t_resident_before, t_resident_after) - 1
+```
+
+## Limitations
+
+- The first experiment uses synthetic kernels with chosen durations. Its 1% is a lower bound that real layers did not reach.
+- In the second, only blocks at the start of the network are moved or recomputed, in order. Other choices may do better, above all in the ResNet.
+- In the first experiment, the memory budget is enforced by the scheduler’s own accounting. In the second, it is the peak reported by the PyTorch allocator. Fragmentation is not measured in either.
+- The networks are small, so the time Python needs to launch each operation is part of every measurement. It weighs most on the ResNet.
+- One laptop GPU, one link. The ratio of compute time to transfer time sets everything here, and a server has a different one.
+
+## What’s next
+
+I would add the measured cost of a hidden copy to the timing model and vary the width of the Transformer until moving wins. That gives the crossing point, which the model should predict before it is measured. An optimiser such as Checkmate [2] solves the recomputation part exactly and is the baseline to beat. The same test on a server GPU would show how much of this is a property of laptops.
+
+## Reproducing it
+
+The experiments on this page were designed, coded and run with Claude, from Anthropic, on my laptop in December 2026, and the text was drafted with it. [Synthetic schedule](https://rayan-elidrissi.github.io/articles/memory/lab/memory.py) · [Real training](https://rayan-elidrissi.github.io/articles/memory/lab/memory_train.py) · [Results](https://rayan-elidrissi.github.io/articles/memory/lab/results/memory.json) · [Training results](https://rayan-elidrissi.github.io/articles/memory/lab/results/memory_train.json) · [How to rerun it](https://rayan-elidrissi.github.io/articles/memory/lab/reproduce.txt)
+
+## References
+
+1. T. Chen et al. [Training Deep Nets with Sublinear Memory Cost](https://arxiv.org/abs/1604.06174). 2016.
+2. P. Jain et al. [Checkmate: Breaking the Memory Wall with Optimal Tensor Rematerialization](https://arxiv.org/abs/1910.02653). MLSys 2020.
+3. J. Ren et al. [ZeRO-Offload: Democratizing Billion-Scale Model Training](https://arxiv.org/abs/2101.06840). USENIX ATC 2021.
+
+Related study · [Edge caching and local demand](https://rayan-elidrissi.github.io/articles/cache/)
+
+## Related research
+
+- [Edge caching and local demand](https://rayan-elidrissi.github.io/articles/cache/)
+- [3D hand reconstruction and inference latency](https://rayan-elidrissi.github.io/articles/hand/)

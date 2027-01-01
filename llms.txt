@@ -5,6 +5,8 @@ Robotics, language model post-training and efficient inference.
 - [Profile and timeline](https://rayan-elidrissi.github.io/)
 - [Research index](https://rayan-elidrissi.github.io/articles/)
 - [Project metadata and experimental results](https://rayan-elidrissi.github.io/projects.json)
+- [Author metadata](https://rayan-elidrissi.github.io/person.json)
+- [Full research text](https://rayan-elidrissi.github.io/llms-full.txt)
 
 ## Research
 

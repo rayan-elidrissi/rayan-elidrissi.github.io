@@ -15,7 +15,12 @@
         }
       ],
       "topic": "VIBE and hand identity tracking",
-      "summary": "In simulated video tests, motion prediction kept both hand identities in 96% of crossings but only 49% of touch-and-return clips."
+      "summary": "In simulated video tests, motion prediction kept both hand identities in 96% of crossings but only 49% of touch-and-return clips.",
+      "markdown": "https://rayan-elidrissi.github.io/articles/vibe/article.md",
+      "related": [
+        "https://rayan-elidrissi.github.io/articles/hand/",
+        "https://rayan-elidrissi.github.io/articles/craft/"
+      ]
     },
     {
       "name": "Craft annotation",
@@ -34,7 +39,12 @@
         }
       ],
       "topic": "Vision for craft annotation",
-      "summary": "In simulated clips of a goldsmith’s hands, tracking pliers relative to the other hand isolated a turn in 99% of clips, compared with 18% in image coordinates."
+      "summary": "In simulated clips of a goldsmith’s hands, tracking pliers relative to the other hand isolated a turn in 99% of clips, compared with 18% in image coordinates.",
+      "markdown": "https://rayan-elidrissi.github.io/articles/craft/article.md",
+      "related": [
+        "https://rayan-elidrissi.github.io/articles/vibe/",
+        "https://rayan-elidrissi.github.io/articles/hand/"
+      ]
     },
     {
       "name": "Cache placement",
@@ -57,7 +67,12 @@
         }
       ],
       "topic": "Edge caching and local demand",
-      "summary": "A replay study shows how sharing demand forecasts across edge nodes can reduce cache hit rates when local preferences differ."
+      "summary": "A replay study shows how sharing demand forecasts across edge nodes can reduce cache hit rates when local preferences differ.",
+      "markdown": "https://rayan-elidrissi.github.io/articles/cache/article.md",
+      "related": [
+        "https://rayan-elidrissi.github.io/articles/memory/",
+        "https://rayan-elidrissi.github.io/articles/sirius/"
+      ]
     },
     {
       "name": "S1 at Pulsar Robotics",
@@ -80,7 +95,12 @@
         }
       ],
       "topic": "S1 modular robot control at Pulsar Robotics",
-      "summary": "A simulated arm swap tests how accurately a controller must know the new arm length to reuse a grasping policy on a modular robot."
+      "summary": "A simulated arm swap tests how accurately a controller must know the new arm length to reuse a grasping policy on a modular robot.",
+      "markdown": "https://rayan-elidrissi.github.io/articles/pulsar/article.md",
+      "related": [
+        "https://rayan-elidrissi.github.io/articles/hand/",
+        "https://rayan-elidrissi.github.io/articles/vibe/"
+      ]
     },
     {
       "name": "Crowd localization",
@@ -99,7 +119,12 @@
         }
       ],
       "topic": "Crowd localization with P2PNet",
-      "summary": "Why can a model count a crowd correctly and still miss people? A study of one-to-one matching and duplicate predictions in point-based crowd localization."
+      "summary": "Why can a model count a crowd correctly and still miss people? A study of one-to-one matching and duplicate predictions in point-based crowd localization.",
+      "markdown": "https://rayan-elidrissi.github.io/articles/crowd/article.md",
+      "related": [
+        "https://rayan-elidrissi.github.io/articles/vibe/",
+        "https://rayan-elidrissi.github.io/articles/population/"
+      ]
     },
     {
       "name": "Population dynamics",
@@ -118,7 +143,11 @@
         }
       ],
       "topic": "Estimating mosquito population change",
-      "summary": "Two field surveys suggest mosquito density increased by a factor of 1.6. The study estimates the uncertainty around that change."
+      "summary": "Two field surveys suggest mosquito density increased by a factor of 1.6. The study estimates the uncertainty around that change.",
+      "markdown": "https://rayan-elidrissi.github.io/articles/population/article.md",
+      "related": [
+        "https://rayan-elidrissi.github.io/articles/crowd/"
+      ]
     },
     {
       "name": "3D hand reconstruction",
@@ -137,7 +166,12 @@
         }
       ],
       "topic": "3D hand reconstruction and inference latency",
-      "summary": "A laptop benchmark measures how inference latency and frame scheduling affect the position of a reconstructed hand while it moves."
+      "summary": "A laptop benchmark measures how inference latency and frame scheduling affect the position of a reconstructed hand while it moves.",
+      "markdown": "https://rayan-elidrissi.github.io/articles/hand/article.md",
+      "related": [
+        "https://rayan-elidrissi.github.io/articles/vibe/",
+        "https://rayan-elidrissi.github.io/articles/memory/"
+      ]
     },
     {
       "name": "SIRIUS",
@@ -164,7 +198,11 @@
         }
       ],
       "topic": "SIRIUS dataset consistency on Sui",
-      "summary": "A consistency audit of SIRIUS examines when a file joins a dataset and how a permission check blocked every user."
+      "summary": "A consistency audit of SIRIUS examines when a file joins a dataset and how a permission check blocked every user.",
+      "markdown": "https://rayan-elidrissi.github.io/articles/sirius/article.md",
+      "related": [
+        "https://rayan-elidrissi.github.io/articles/cache/"
+      ]
     },
     {
       "name": "GPU memory placement",
@@ -187,7 +225,12 @@
         }
       ],
       "topic": "GPU memory placement for neural networks",
-      "summary": "A comparison of activation offloading and recomputation explores which tensors to keep in GPU memory during neural network training."
+      "summary": "A comparison of activation offloading and recomputation explores which tensors to keep in GPU memory during neural network training.",
+      "markdown": "https://rayan-elidrissi.github.io/articles/memory/article.md",
+      "related": [
+        "https://rayan-elidrissi.github.io/articles/cache/",
+        "https://rayan-elidrissi.github.io/articles/hand/"
+      ]
     }
   ]
 }

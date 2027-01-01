@@ -1,0 +1,14 @@
+{
+  "@context": "https://schema.org",
+  "@type": "Person",
+  "description": "Rayan El Idrissi is a researcher and entrepreneur working on reinforcement learning for robotics, language model post-training and efficient inference. He co-founded Pulsar Robotics and served as its Chief Science Officer. At Mines Paris – PSL, he co-developed VIBE with Alina Glushkova to evaluate how vision models track hands in video.",
+  "@id": "https://rayan-elidrissi.github.io/#rayan",
+  "name": "Rayan El Idrissi",
+  "url": "https://rayan-elidrissi.github.io/",
+  "image": "https://rayan-elidrissi.github.io/folio-static-18d7161/assets/pp.jpg",
+  "sameAs": [
+    "https://github.com/rayan-elidrissi",
+    "https://www.linkedin.com/in/rayan-elidrissi/",
+    "https://x.com/rayan_elid"
+  ]
+}

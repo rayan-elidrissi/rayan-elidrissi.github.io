@@ -1,0 +1,18 @@
+---
+layout: null
+permalink: /sitemap.xml
+---
+<?xml version="1.0" encoding="UTF-8"?>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+  <url><loc>https://rayan-elidrissi.github.io/</loc></url>
+  <url><loc>https://rayan-elidrissi.github.io/articles/</loc></url>
+  <url><loc>https://rayan-elidrissi.github.io/articles/vibe/</loc></url>
+  <url><loc>https://rayan-elidrissi.github.io/articles/craft/</loc></url>
+  <url><loc>https://rayan-elidrissi.github.io/articles/cache/</loc></url>
+  <url><loc>https://rayan-elidrissi.github.io/articles/pulsar/</loc></url>
+  <url><loc>https://rayan-elidrissi.github.io/articles/crowd/</loc></url>
+  <url><loc>https://rayan-elidrissi.github.io/articles/population/</loc></url>
+  <url><loc>https://rayan-elidrissi.github.io/articles/hand/</loc></url>
+  <url><loc>https://rayan-elidrissi.github.io/articles/sirius/</loc></url>
+  <url><loc>https://rayan-elidrissi.github.io/articles/memory/</loc></url>
+</urlset>
