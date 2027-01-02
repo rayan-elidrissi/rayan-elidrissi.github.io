@@ -1,7 +1,7 @@
 (() => {
   const results = document.querySelector('[data-results="arm_swap"]');
   const geometry = document.querySelector('[data-key="arm_swap"]');
-  const colors = ['#69ded0','#b5abff','#ffb77d'];
+  const colors = ['#94beff','#fff','#a7aeb9'];
   const fmt = n => Number(n.toFixed(1));
   const tabs = names => '<div class="modes">'+names.map(n=>'<button type="button">'+n+'</button>').join('')+'</div>';
   const swatch = (i,name) => '<span style="--tone:'+colors[i]+'">'+name+'</span>';
@@ -17,78 +17,92 @@
     });
     buttons[0].click();
   }
-  function chart(){
-    const data=window.LAB.arm_swap;
-    results.querySelector('.plate').outerHTML=tabs(['Calibration','27 cm arm','33 cm arm'])+
-      '<div class="summary" aria-live="polite"></div><div class="canvas"></div><label class="adjust"><span></span><output></output><input type="range" min="0"></label>';
-    const canvas=results.querySelector('.canvas'), input=results.querySelector('input');
-    let tab,k,at;
+  const grid=(x,y,X,Y)=>line(x,y,X,Y,'#38414d',1,'1 5');
+  const header=(title,names)=>'<header><div>'+title+'</div>'+tabs(names)+'</header>';
+  function chart(root,bend){
+    const data=window.LAB[root.dataset.results];
+    const names=bend?['12 mm grip','6 mm grip']:['Calibration','27 cm arm','33 cm arm'];
+    root.querySelector('.plate').outerHTML=header(bend?'Elbow bend and grasp success':'Policy transfer',names)+
+      '<div class="key"></div><div class="canvas"></div><label class="adjust"><span></span><output></output><input type="range" min="0"></label><div class="stats" aria-live="polite"></div>';
+    const canvas=root.querySelector('.canvas'), input=root.querySelector('input');
+    let t,k,at,labels;
     function draw(){
-      const t=data[tab], xs=t.xs, w=canvas.clientWidth, h=w<500?218:288;
-      const X=46, Y=h-33, top=15;
-      at=i=>X+(w-X-16)*xs[i]/xs.at(-1);
-      const y=v=>Y-(Y-top)*Math.max(0,Math.min(100,v))/100;
-      let g=[0,25,50,75,100].map(v=>line(X,y(v),w-10,y(v),'#35353d')+text(X-9,y(v)+4,v+'%','end')).join('');
-      g+=line(at(k),top,at(k),Y,'#d4d4eb',1,'3 4');
+      const xs=t.xs,w=canvas.clientWidth,h=Math.max(236,Math.min(420,w*.42)),left=51,right=w-16,bottom=h-36;
+      if(!w)return;
+      at=i=>left+(right-left)*xs[i]/xs.at(-1);
+      const y=v=>bottom-(bottom-20)*Math.max(0,Math.min(100,v))/100;
+      let g=[0,25,50,75,100].map(v=>grid(left,y(v),right,y(v))+text(left-10,y(v)+5,v+'%','end')).join('');
       let last=-100;
-      xs.forEach((x,i)=>{
-        if(i!==k && (at(i)-last<28 || Math.abs(at(i)-at(k))<28))return;
-        last=at(i);
-        g+=text(last,h-10,x);
+      xs.forEach((v,i)=>{
+        const x=at(i);
+        g+=grid(x,20,x,bottom);
+        if(i!==k&&(x-last<32||Math.abs(x-at(k))<32))return;
+        last=x;
+        g+=text(x,h-10,v);
       });
-      let read='';
+      g+=line(left,bottom,right,bottom,'#535965')+line(at(k),20,at(k),bottom,'#819abb',1,'4 5');
+      let rows='';
       t.series.forEach((r,j)=>{
-        const c=colors[j];
-        r.v.forEach((v,i)=>{
-          if(v==null)return;
-          const x=at(i),e=r.e?.[i]||0;
-          if(i && r.v[i-1]!=null)g+=line(at(i-1),y(r.v[i-1]),x,y(v),c,2);
-          if(e){
-            g+=line(x,y(v-e),x,y(v+e),c,1.4);
-            for(const end of [v-e,v+e])g+=line(x-4,y(end),x+4,y(end),c,1.4);
-          }
-          if(i===k)g+=dot(x,y(v),7,'#141416');
-          g+=dot(x,y(v),i===k?5:3.4,c);
-        });
-        const v=r.v[k], e=r.e?.[k];
-        if(v==null){
-          read+='<div>'+swatch(j,j===2?'Old arm model':'From scratch')+'<b>–</b><small>Not tested</small></div>';
-          return;
+        const c=colors[j],p=r.v.map((v,i)=>v==null?null:[at(i),y(v)]);
+        if(t.series.length===1){
+          const id='hatch-'+root.dataset.results;
+          g+='<defs><pattern id="'+id+'" width="6" height="6" patternUnits="userSpaceOnUse">'+line(0,0,0,6,'#31435b',1.5)+'</pattern></defs><polygon points="'+left+','+bottom+' '+p.join(' ')+' '+right+','+bottom+'" fill="url(#'+id+')"/>';
+          g+=line(left,y(r.v[k]),at(k),y(r.v[k]),c,1,'3 4');
         }
-        read+='<div>'+swatch(j,['Pretrained','From scratch','Old arm model'][j])+'<b>'+fmt(v)+'%</b><small>'+(e==null?'':e===0?'Same across seeds':'± '+fmt(e)+' percentage points')+'</small></div>';
+        p.forEach((a,i)=>{
+          if(!a)return;
+          const [x,Y]=a,e=r.e?.[i];
+          if(p[i-1])g+=line(...p[i-1],x,Y,c,2.4,['','6 4','2 5'][j]);
+          if(e){
+            const top=y(r.v[i]+e),low=y(r.v[i]-e);
+            g+=line(x,top,x,low,c)+line(x-4,top,x+4,top,c)+line(x-4,low,x+4,low,c);
+          }
+          if(i===k)g+='<circle cx="'+x+'" cy="'+Y+'" r="10" fill="none" stroke="'+c+'"/>';
+          g+=dot(x,Y,i===k?7:4.5,'black')+dot(x,Y,i===k?5:3,c);
+        });
+        const value=r.v[k],err=r.e?.[k];
+        rows+='<div>'+swatch(j,labels[j])+'<b>'+(value==null?'Not tested':fmt(value)+'%')+'</b><span>'+(err==null?'': '± '+fmt(err)+' pp')+'</span></div>';
       });
-      results.querySelector('.summary').innerHTML=read;
-      canvas.innerHTML=svg(w,h,'Success rate by '+t.x,g);
-      const value=xs[k]+(tab?' demos':' mm');
-      results.querySelector('output').value=value;
-      input.setAttribute('aria-valuetext',value);
+      canvas.innerHTML=svg(w,h,t.name+' · success rate',g);
+      root.querySelector('.stats').innerHTML=rows;
+      const val=xs[k]+(bend||t===data[0]?' mm':' demos');
+      root.querySelector('output').value=val;
+      input.setAttribute('aria-valuetext',val);
     }
-    function choose(i){k=i; input.value=data[tab].xs[i]; draw()}
+    function choose(i){
+      k=Math.min(t.xs.length-1,Math.max(0,i));
+      input.value=t.xs[k];draw();
+    }
+    const nearest=(v,x)=>t.xs.reduce((best,_,i)=>Math.abs(x(i)-v)<Math.abs(x(best)-v)?i:best,0);
     input.onkeydown=e=>{
-      const delta={ArrowLeft:-1,ArrowRight:1,ArrowUp:1,ArrowDown:-1}[e.key];
-      if(delta){e.preventDefault();choose(Math.min(data[tab].xs.length-1,Math.max(0,k+delta)))}
+      const step={ArrowLeft:-1,ArrowRight:1,ArrowUp:1,ArrowDown:-1}[e.key];
+      if(step){e.preventDefault();choose(k+step)}
     };
-    input.oninput=()=>choose(data[tab].xs.reduce((a,v,i,xs)=>Math.abs(v-input.value)<Math.abs(xs[a]-input.value)?i:a,0));
-    canvas.onclick=e=>{
-      const x=e.clientX-canvas.getBoundingClientRect().left;
-      choose(data[tab].xs.reduce((a,_,i)=>Math.abs(at(i)-x)<Math.abs(at(a)-x)?i:a,0));
+    input.oninput=()=>choose(nearest(+input.value,i=>t.xs[i]));
+    canvas.onclick=e=>choose(nearest(e.clientX-canvas.getBoundingClientRect().left,at));
+    canvas.onpointermove=e=>{
+      if(e.pointerType!=='mouse')return;
+      const i=nearest(e.clientX-canvas.getBoundingClientRect().left,at);
+      if(i!==k)choose(i);
     };
-    bind(results,i=>{
-      tab=i;
-      input.max=data[i].xs.at(-1);
-      const label=i?'New demonstrations':'Absolute calibration error';
-      results.querySelector('.adjust span').textContent=label;
+    bind(root,i=>{
+      t=data[i]; input.max=t.xs.at(-1);
+      labels=bend?['Exact length','10 touches','Length + bend']:i?['Pretrained','From scratch','Old model']:['Pretrained policy'];
+      root.querySelector('.key').innerHTML='<b>Success rate ↑</b>'+labels.map((s,j)=>swatch(j,s)).join('');
+      const label=bend?'Tool deflection':i?'New demonstrations':'Calibration error';
+      root.querySelector('.adjust span').textContent=label;
       input.setAttribute('aria-label',label);
-      choose(data[i].start);
+      choose(t.start);
     });
     new ResizeObserver(draw).observe(canvas);
   }
+
   function arm(){
-    geometry.innerHTML=tabs(['Reach','Wrist path'])+
+    geometry.innerHTML=header('Wrist displacement',['Reach','Wrist path'])+
       '<div class="summary"></div><div class="canvas"></div><div class="ranges">'+
       '<label class="adjust">Forearm length<output></output><input aria-label="Forearm length" type="range" min="150" max="450" value="330"></label>'+
       '<label class="adjust">Elbow flexion<output></output><input aria-label="Elbow flexion" type="range" min="0" max="150" value="65"></label></div>'+
-      '<figcaption><b>Fig. 02.</b> The upper arm stays at 30 cm. Reach is the straight-line distance from shoulder to wrist. Wrist offset is the distance between the two wrist positions at the same angle. At 0° the arm is straight.</figcaption>';
+      '<figcaption>The upper arm stays at 30 cm. Reach is the straight-line distance from shoulder to wrist. Wrist offset is the distance between the two wrist positions at the same angle. At 0° the arm is straight.</figcaption>';
     const [length,angle]=geometry.querySelectorAll('input'),canvas=geometry.querySelector('.canvas');
     canvas.before(geometry.querySelector('.ranges'));
     let path;
@@ -99,7 +113,10 @@
       const pt=(r,deg)=>[cx+scale*r*Math.cos((deg-45)*rad),cy+scale*r*Math.sin((deg-45)*rad)];
       const base=pt(-300,0),A=pt(300,a),B=pt(L,a);
       const reach=r=>fmt(Math.hypot(300+r*Math.cos(a*rad),r*Math.sin(a*rad))/10);
-      let g=line(...base,cx,cy,'#aaaabb',6);
+      let g='';
+      for(let x=cx%64;x<w;x+=64)g+=grid(x,0,x,h);
+      for(let y=cy%64;y<h;y+=64)g+=grid(0,y,w,y);
+      g+=line(...base,cx,cy,'#bac4d1',4);
       g+=line(cx,cy,...pt(145,0),'#9999aa',1,'3 4');
       if(a>0)g+='<path d="M'+pt(100,0)+' A'+100*scale+' '+100*scale+' 0 0 1 '+pt(100,a)+'" stroke="#9999aa" fill="none"/>';
       if(path){
@@ -107,7 +124,7 @@
       }else{
         [A,B].forEach((p,i)=>g+=line(...base,...p,colors[i],1.4,'5 4'));
       }
-      g+=line(cx,cy,...A,colors[0],7)+line(cx,cy,...B,colors[1],3);
+      g+=line(cx,cy,...A,colors[0],7)+line(cx,cy,...B,colors[1],3,'6 4');
       for(const p of [base,[cx,cy]])g+=dot(...p,7,'#ededfa')+dot(...p,3,'#292935');
       g+=dot(...A,7,colors[0])+dot(...A,5,'#141416')+dot(...B,4,colors[1]);
       g+=text(base[0]-10,base[1]+24,'Shoulder','start')+text(cx-12,cy-12,'Elbow','end');
@@ -124,5 +141,5 @@
     new ResizeObserver(paint).observe(canvas);
   }
   arm();
-  if(window.LAB?.arm_swap)chart();
+  if(window.LAB?.arm_swap){chart(results,false);chart(document.querySelector('[data-results="arm_swap-bend"]'),true)}
 })();
