@@ -35,3 +35,73 @@
 .lab .plate{border:0;padding:0;background:none}
 @media(max-width:600px){.project-post{width:100%;min-width:0;box-sizing:border-box}.project-post main>table{display:block;overflow-x:auto}.project-post main>pre{max-width:100%;box-sizing:border-box}.project-post .equation{overflow-x:auto;font-size:1em}.lab .read{grid-template-columns:1fr 1fr}.lab svg text{font-size:20px}.lab svg .xlab{display:none}.project-post pre{font-size:12.5px;padding:10px}}
 @media(min-width:1040px){.project-post figure.image{margin-inline:-40px}}
+
+/* Full-bleed research articles */
+html:has(.project-post){background:#0c0c0c;color-scheme:dark}
+body:has(.project-post){margin:0;width:100%;background:#0c0c0c;color:#fafafa;font:400 19px/1.6 "Helvetica Neue",Arial,sans-serif}
+nav.www-index{display:flex;justify-content:flex-end;align-items:center;gap:clamp(18px,3vw,52px);padding:32px 3.5vw;background:transparent;border:none}
+nav.www-index a,nav.www-index a:link,nav.www-index a:visited,nav.www-index a[aria-current=true]{background:none;color:white;border:0;padding:4px 0;font:500 14px/1.2 "Helvetica Neue",Arial,sans-serif;text-decoration:none;text-transform:uppercase;letter-spacing:-.015em}
+nav.www-index a.identity{margin-right:auto;font-size:17px;letter-spacing:-.045em;font-weight:600;text-transform:none}
+nav.www-index a:before,nav.www-index a:after,footer a:before,footer a:after{display:none}
+nav.www-index a:hover,nav.www-index a:focus-visible{color:#b4b4ff;outline-color:currentColor}
+.study.project-post{max-width:1164px;width:86%;margin:clamp(140px,33vh,430px) auto 110px;font:inherit;letter-spacing:-.018em}
+.project-post main>h1{font:400 clamp(40px,3.8vw,60px)/1.08 "Helvetica Neue",Arial,sans-serif;letter-spacing:-.043em;color:white;margin:0 0 38px;text-wrap:balance}
+.project-post main>.meta,.project-post main>.kind{font:400 14px/1.5 "Helvetica Neue",Arial,sans-serif;letter-spacing:0;color:#fafafa;margin:0 0 5px}
+.project-post main>.kind{color:#b7b7bb}
+.project-post main>.sources{font:500 13px/1.5 "Helvetica Neue",Arial,sans-serif;text-transform:uppercase;letter-spacing:.012em;margin:17px 0 0;gap:6px 24px}
+.project-post main>:not(h1,.meta,.kind,.sources){max-width:965px;margin-inline:auto}
+.project-post main>.opening{margin-top:clamp(72px,12vh,156px);font:inherit}
+.project-post h2,.project-post h3{color:#fff;font-family:"Helvetica Neue",Arial,sans-serif;font-weight:400;line-height:1.1;letter-spacing:-.035em;border:0;padding:0}
+.project-post h2{font-size:36px;margin:76px 0 26px}
+.project-post h3{font-size:25px;margin:44px 0 18px}
+.project-post a,.project-post a:visited,footer a,footer a:visited{color:#c3c2ff;text-underline-offset:.19em;text-decoration-thickness:1px}
+.project-post a:hover,footer a:hover{color:white}
+.project-post .sources a{color:white}
+.project-post main>figure,.project-post main>figure.image{margin:48px auto}
+.project-post main>figure.viz{background:#141416;color:#fafafa;padding:clamp(14px,2.6vw,34px);font:400 16px/1.45 "Helvetica Neue",Arial,sans-serif}
+.project-post .viz .tools button,.project-post .viz button{background:#2a2a2d;border:0;border-radius:4px;color:#eee;padding:8px 13px;font:inherit}
+.project-post .viz button[aria-pressed=true]{background:#7373ec;color:white}
+.project-post .viz input{accent-color:#9292ff}
+.project-post .viz svg{filter:invert(1) hue-rotate(180deg);background:#ebebe9}
+.project-post .viz .read div,.project-post .viz .branches div,.project-post .viz .stripe div{background:#222226;color:white}
+.project-post .viz .read b,.project-post .viz strong{color:#bfbeff}
+.project-post .viz :is(.soft,.labeltext,.ylab,.xlab,.read span,.read small,.branches small,.legend,.label),.project-post .small,.project-post .refs{color:#c4c4cb}
+.project-post main>table{font:400 16px/1.5 "Helvetica Neue",Arial,sans-serif;letter-spacing:0}
+.project-post main>table th,.project-post main>table td{border-color:#343434;padding:13px 12px}
+.project-post main>table th{background:#1a1a1c;color:white;font-weight:500}
+.project-post main>table tbody tr:hover{background:#18181a}
+.project-post .equation,.project-post pre{color:#e3e2ff;background:#18181c;border:none;padding:20px}
+.project-post .plate{border:0;padding:0;background:transparent}
+.project-post .demo-reel{width:100%;display:block;aspect-ratio:1920/866}
+.project-post figcaption,.project-post .flow-caption{font:400 14px/1.45 "Helvetica Neue",Arial,sans-serif;color:#c9c9ce;text-align:left;letter-spacing:0;margin:15px 0 0}
+.project-post figcaption b{color:#fff}
+.project-post main>project-flow{display:block;max-width:1164px;margin:54px auto 12px}
+.project-post main>.flow-caption{margin:12px auto 46px}
+.project-post .back{display:none}
+footer{background:none;border:0;border-top:1px solid #333;padding:40px;font-size:15px}
+@media(max-width:768px){
+ nav.www-index{padding:22px 5%;gap:14px;flex-wrap:nowrap}
+ nav.www-index a:link,nav.www-index a:visited,nav.www-index a[aria-current=true]{font-size:11px}
+ nav.www-index a.identity{font-size:14px;white-space:nowrap}
+ nav.www-index a[href="../../#top"]{display:none}
+ .study.project-post{width:90%;margin:15vh auto 65px;font-size:17px;line-height:1.55}
+ .project-post main>h1{font-size:clamp(33px,8.4vw,48px);margin-bottom:27px}
+ .project-post h2{font-size:29px;margin:56px 0 18px}
+ .project-post main>.opening{margin-top:66px}
+ .project-post main>project-flow{max-width:400px;margin-top:36px}
+ .project-post main>figure.viz{margin:32px auto;padding:12px;font-size:14px}
+ .project-post main>table{display:block;overflow:auto;font-size:14px}
+ .project-post main>table td,.project-post main>table th{padding:9px 7px}
+ .project-post .viz button{font-size:13px;padding:6px 9px}
+}
+@media(max-width:360px){nav.www-index{gap:9px}nav.www-index a.identity{font-size:13px}}
+.study.project-post .viz figcaption,.project-post .viz th,.study.project-post #schematic figcaption{color:#cdccd3;border-color:#38383d}
+.study.project-post #schematic{background:#141416;color:#fff;max-width:965px;margin-inline:auto}
+.project-post #schematic .part{color:#eee;background:#141416;border-color:#38383d}
+.project-post #schematic .part.on,.project-post #schematic .explain{background:#242429;color:white}
+.project-post #schematic .part small{color:#c5c5ce}
+.project-post #schematic .drawing{background:#eeeeef}
+.project-post #schematic .readback a{background:#6363d1;color:white}
+.project-post .viz .branches small{color:#ccc}
+.project-post .viz .focus img{filter:none}
+.project-post .viz button:focus-visible,.project-post a:focus-visible{outline:2px solid #b3b3ff}
