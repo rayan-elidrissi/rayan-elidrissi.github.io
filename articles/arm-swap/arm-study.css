@@ -92,3 +92,13 @@
  .arm-study .rig dt{font-size:15px}
  .project-post .arm-study .robot text{font-size:19px}
 }
+.arm-study .blue{color:#a4caff}
+.arm-study .green{color:#8fe0bf}
+.arm-study .comparison{pointer-events:auto}
+.project-post .arm-study .calibrate{background:#e9eff7;color:#111;border-radius:5px;margin:12px 0;font:500 16px var(--text-face);padding:12px 18px;width:100%}
+.project-post .arm-study .calibrate:hover{background:#a4caff}
+.arm-study .comparison .explanation{font-size:16px;color:#ccc;line-height:1.35;min-height:2.7em;margin:0}
+.arm-study .grasp:focus-visible circle:last-child{stroke:currentColor}
+.arm-study .rig .target-dot:is(:hover,:active) circle:last-child{stroke:currentColor;fill:#8fe0bf14}
+@container(max-width:760px){.arm-study .comparison .explanation{min-height:0}.arm-study[data-key] header>button{margin-left:auto}}
+@container(max-width:760px){.arm-study[data-key] header{display:grid;grid-template-columns:1fr auto;gap:14px}.arm-study .grasp circle:last-child{r:44px}.arm-study #drag-tip .green:before{content:"";display:block}}

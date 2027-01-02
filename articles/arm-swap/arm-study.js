@@ -111,67 +111,112 @@
       <path d="M0 -35H${l}" stroke="#ddd" stroke-width=".5" marker-start="url(#tip)" marker-end="url(#tip)"/>
       <text x="${l/2}" y="-46">${l.toFixed(1)} mm</text>`;
     const metric=(name,id)=>'<div><dt>'+name+'</dt><dd id="'+id+'"></dd></div>';
-    geometry.innerHTML=`<header>SO-101 · Follower arm<button type="button" class="reset-arm">Reset</button></header>
-      <p id="drag-tip">Drag the wrist to move the arm. Dimensions are measured between joint axes.</p>
+    geometry.innerHTML=`<header>What changes after an arm swap?<button type="button" class="reset-arm">Reset</button></header>
+      <p id="drag-tip"><span class="blue">●</span> Drag the wrist to resize the forearm. &nbsp; <span class="green">●</span> Move the target.</p>
       <div class="rig"><svg class="robot" viewBox="-116 -250 552 390" aria-label="SO-101 follower, side elevation">
         <defs><marker id="tip" viewBox="0 0 10 8" refX="10" refY="4" markerWidth="5" markerHeight="4" orient="auto-start-reverse" markerUnits="userSpaceOnUse">
         <path d="M0 0L10 4L0 8Z" fill="#eee"/></marker></defs>
         <path d="M-110 119H420" stroke="#555" stroke-width=".5"/>
-        <path class="reach-line" stroke="#898989" stroke-width=".55" stroke-dasharray="3 4"/>
+        <g class="ghost"><g class="ghost-upper">${image(1,-15,-133,56,147)}</g><g class="ghost-fore">${image(2,-15,-24,163,41)}</g><g class="ghost-tool">${image(3,-14,-59,182,97)}</g></g>
         ${image(0,-103,-13,126,134)}
         <g class="upper">${image(1,-15,-133,56,147)}</g>
-        <g class="forearm">${image(2,-15,-24,163,41)}</g>
+        <g class="forearm"><g class="modified">${image(2,-15,-24,163,41)}</g></g>
         <g class="tool">${image(3,-14,-59,182,97)}</g>
         <g class="first-dim">${dim(A)}</g><g class="second-dim">${dim(B)}</g>
-        <g class="grasp" tabindex="0" role="button" aria-label="Wrist. Use arrow keys to move. Home resets." aria-describedby="drag-tip">
-          <circle r="14" fill="#8fbfff" fill-opacity=".15" stroke="#a4caff" stroke-width=".9"/>
-          <circle r="5" fill="#a4caff"/><circle r="29" fill="transparent" stroke="none"/>
+        <path class="miss" stroke="white" stroke-width="1.8" stroke-dasharray="3 2"/>
+        <circle class="tip-dot" r="4" fill="white"/>
+        <g class="grasp length-dot blue" tabindex="0" role="slider" aria-label="Forearm length in millimetres" aria-valuemin="100" aria-valuemax="170">
+          <circle r="14" fill="currentColor" fill-opacity=".18" stroke="currentColor"/><circle r="6" fill="currentColor"/>
+          <path d="M-19 0h-9l5 -4m-5 4 5 4M19 0h9l-5 -4m5 4 -5 4" stroke="currentColor" stroke-width="1.6" fill="none"/>
+          <circle r="34" fill="transparent"/>
+        </g>
+        <g class="grasp target-dot green" tabindex="0" role="group" aria-label="Gripper target. Use arrow keys to move.">
+          <circle r="12" fill="currentColor" fill-opacity=".12" stroke="currentColor" stroke-width="2"/>
+          <path d="M-19 0h11M8 0h11M0 -19v11M0 8v11" stroke="currentColor" stroke-width="2"/>
+          <circle r="3" fill="currentColor"/><circle r="34" fill="transparent"/>
         </g>
       </svg>
-      <dl aria-live="polite">${metric('Shoulder lift','arm-lift')}${metric('Elbow flex','arm-angle')}${metric('Shoulder to wrist','arm-reach')}${metric('Wrist flex','arm-flex')}${metric('Wrist height','arm-height')}</dl></div>
-      <figcaption>SO-101 reference geometry from <a href="https://github.com/TheRobotStudio/SO-ARM100/tree/main/Simulation/SO101">TheRobotStudio</a>. The experiment uses a separate simulated arm with two 300 mm links. <a href="https://cad.onshape.com/documents/7715cc284bb430fe6dab4ffd/w/4fd0791b683777b02f8d975a/e/826c553ede3b7592eb9ca800">Open CAD</a> · <a href="assets/so101/LICENSE.txt">License</a></figcaption>`;
-    const q=s=>geometry.querySelector(s), wrist=q('.grasp'), scene=q('.robot');
-    let x,y,drag=null;
-    function paint(X,Y){
-      // Planar inverse kinematics on the elbow-up branch, with a reduced display workspace.
-      X=clamp(X,100,243);Y=clamp(Y,-178,-59);
-      const b=Math.acos(clamp((X*X+Y*Y-A*A-B*B)/(2*A*B),-1,1));
-      const a=clamp(Math.atan2(Y,X)-Math.atan2(B*Math.sin(b),A+B*Math.cos(b)),-87*rad,-14*rad);
-      const ex=A*Math.cos(a),ey=A*Math.sin(a), f=a+b;
-      x=ex+B*Math.cos(f);y=ey+B*Math.sin(f);
-      const lift=a-a0, elbow=b-b0+a0, flex=clamp(49*rad-lift-elbow,-95*rad,95*rad);
-      const position=(el,X,Y,t)=>q(el).setAttribute('transform',`translate(${X} ${Y}) rotate(${t/rad})`);
-      position('.upper',0,0,lift);
-      position('.forearm',ex,ey,lift+elbow);
-      position('.tool',x,y,lift+elbow+flex);
+      <div class="comparison"><dl aria-live="polite">${metric('Forearm','arm-length')}${metric('Controller model','arm-model')}${metric('Gripper error','arm-error')}</dl>
+      <button type="button" class="calibrate">Recalibrate</button><p class="explanation"></p></div></div>
+      <figcaption>The faint outline shows the original <a href="https://github.com/TheRobotStudio/SO-ARM100/tree/main/Simulation/SO101">SO-101</a>. The white dot marks the gripper position. This geometric illustration uses a hypothetical adjustable forearm. The experiments above use a separate simulated arm. <a href="https://cad.onshape.com/documents/7715cc284bb430fe6dab4ffd/w/4fd0791b683777b02f8d975a/e/826c553ede3b7592eb9ca800">CAD</a> · <a href="assets/so101/LICENSE.txt">License</a></figcaption>`;
+    const q=s=>geometry.querySelector(s),scene=q('.robot');
+    // Fixed tool orientation and a reference point between the jaws.
+    const phi=44*rad, tx=145*Math.cos(phi)+8*Math.sin(phi), ty=145*Math.sin(phi)-8*Math.cos(phi);
+    let length,model,X,Y,drag=null,pose;
+    const position=(el,x,y,t=0)=>q(el).setAttribute('transform',`translate(${x} ${y}) rotate(${t/rad})`);
+    function solve(l){
+      const b=Math.acos(clamp((X*X+Y*Y-A*A-l*l)/(2*A*l),-1,1));
+      const a=Math.atan2(Y,X)-Math.atan2(l*Math.sin(b),A+l*Math.cos(b));
+      const f=a+b;
+      return {a,f,ex:A*Math.cos(a),ey:A*Math.sin(a),dx:Math.cos(f),dy:Math.sin(f)};
+    }
+    function paint(){
+      pose=solve(model);
+      const {a,f,ex,ey,dx,dy}=pose;
+      const x=ex+length*dx,y=ey+length*dy;
+      position('.upper',0,0,a-a0);
+      position('.forearm',ex,ey,f);
+      q('.modified').setAttribute('transform',`scale(${length/B} 1) rotate(${-b0/rad})`);
+      position('.tool',x,y,phi);
       position('.first-dim',0,0,a);
       position('.second-dim',ex,ey,f);
-      position('.grasp',x,y,0);
-      q('.reach-line').setAttribute('d','M0 0L'+x+' '+y);
-      for(const [name,v] of Object.entries({lift:fmt(lift/rad)+'°',angle:fmt(elbow/rad)+'°',reach:fmt(Math.hypot(x,y))+' mm',flex:fmt(flex/rad)+'°',height:fmt(119-y)+' mm'}))q('#arm-'+name).textContent=v;
+      q('.second-dim').innerHTML=dim(length);
+      position('.length-dot',x,y);
+      position('.target-dot',X+tx,Y+ty);
+      position('.tip-dot',x+tx,y+ty);
+      const ref=solve(B);
+      position('.ghost-upper',0,0,ref.a-a0);
+      position('.ghost-fore',ref.ex,ref.ey,ref.f-b0);
+      position('.ghost-tool',X,Y,phi);
+      q('.ghost').style.opacity=Math.abs(length-B)<.1 && Math.abs(model-B)<.1?0:.32;
+      q('.miss').setAttribute('d',`M${x+tx} ${y+ty} L${X+tx} ${Y+ty}`);
+      const error=Math.hypot(x-X,y-Y);
+      const calibrated=Math.abs(length-model)<.001;
+      q('#arm-length').textContent=length.toFixed(1)+' mm';
+      q('#arm-model').textContent=model.toFixed(1)+' mm';
+      q('#arm-error').textContent=error.toFixed(1)+' mm';
+      q('#arm-error').style.color=error<.05?'#8fe0bf':'#fff';
+      q('.calibrate').textContent=calibrated?'Use original model':'Recalibrate';
+      q('.calibrate').disabled=calibrated && Math.abs(model-B)<.001;
+      q('.explanation').textContent=calibrated?(error>.05?'Out of reach. Move the target closer.':'The gripper meets the target.'):'The controller still uses the previous length.';
+      q('.length-dot').setAttribute('aria-valuenow',length.toFixed(1));
     }
+    function target(x,y){
+      const r=clamp(Math.hypot(x,y),150,248), t=clamp(Math.atan2(y,x),-42*rad,-21*rad);
+      X=r*Math.cos(t);Y=r*Math.sin(t);
+    }
+    const resize=v=>{length=Math.abs(v-B)<.5?B:clamp(Math.round(v),100,170)};
     const point=e=>new DOMPoint(e.clientX,e.clientY).matrixTransform(scene.getScreenCTM().inverse());
-    wrist.onpointerdown=e=>{
-      if(drag||e.button!==0)return;
-      const p=point(e);
-      drag={id:e.pointerId,x:p.x-x,y:p.y-y};
-      wrist.setPointerCapture(e.pointerId);
-    };
-    wrist.onpointermove=e=>{
-      if(drag?.id!==e.pointerId)return;
-      const p=point(e);paint(p.x-drag.x,p.y-drag.y);
-    };
-    wrist.onlostpointercapture=()=>{drag=null};
-    const reset=()=>paint(184,-88);
+    const reset=()=>{model=B;length=160;target(184,-88);paint()};
     q('.reset-arm').onclick=reset;
-    wrist.onkeydown=e=>{
-      const keys={ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,-1],ArrowDown:[0,1]};
-      if(['Home','Enter',' '].includes(e.key)){e.preventDefault();reset()}
-      if(!keys[e.key])return;
-      e.preventDefault();
-      const [dx,dy]=keys[e.key],step=e.shiftKey?10:1;
-      paint(x+dx*step,y+dy*step);
-    };
+    q('.calibrate').onclick=()=>{model=model===length?B:length;paint()};
+    for(const el of geometry.querySelectorAll('.grasp')){
+      const sizing=el.matches('.length-dot');
+      el.onpointerdown=e=>{
+        if(drag||e.button!==0)return;
+        const p=point(e);
+        drag={id:e.pointerId,x:p.x,y:p.y,X,Y,length};
+        el.setPointerCapture(e.pointerId);
+      };
+      el.onpointermove=e=>{
+        if(drag?.id!==e.pointerId)return;
+        const p=point(e),u=p.x-drag.x,v=p.y-drag.y;
+        if(sizing)resize(drag.length+u*pose.dx+v*pose.dy);
+        else target(drag.X+u,drag.Y+v);
+        paint();
+      };
+      el.onlostpointercapture=()=>{drag=null};
+      el.onkeydown=e=>{
+        const keys={ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,-1],ArrowDown:[0,1]};
+        if(e.key==='Home'){e.preventDefault();reset()}
+        if(!keys[e.key])return;
+        e.preventDefault();
+        const [dx,dy]=keys[e.key],step=e.shiftKey?10:1;
+        if(sizing)resize(length+(dx-dy)*step);
+        else target(X+dx*step,Y+dy*step);
+        paint();
+      };
+    }
     reset();
   }
 
