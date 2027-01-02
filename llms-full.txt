@@ -396,11 +396,6 @@ fit length and stiffness on the ten touches
 
 On the shorter forearm, the narrow gripper stayed at 89% even with both numbers fitted. There the policy itself misses by 4 mm. That is the point where calibration has done its work and new demonstrations are worth collecting.
 
-## What to test on hardware
-
-
-These results come from simulation. On a physical arm, I would calibrate the new link, test the original policy and collect demonstrations only for the failures that remain.
-
 ## Limitations
 
 - The arm is in balance at every step. There is no vibration, contact force or friction, and only the elbow bends. A gripper that pushes the part, or play in a joint that depends on direction, would not be captured by two numbers.
@@ -411,11 +406,6 @@ These results come from simulation. On a physical arm, I would calibrate the new
 ## What’s next
 
 The next version belongs on hardware, with two forearms and one part. I would log the commanded wrist position, the wrist position measured from outside and the outcome of each grasp. I would fit the length first and add the stiffness only if the error grows with reach. If grasps still fail after that, the remaining gap is dynamics or perception, and new demonstrations start to earn their cost.
-
-## Acknowledgements
-
-
-The experiments on this page were designed, coded and run with Claude, from Anthropic, on my laptop in December 2026, and the text was drafted with it. [Script](https://rayan-elidrissi.github.io/articles/arm-swap/lab/arm_swap.py) · [Bending elbow](https://rayan-elidrissi.github.io/articles/arm-swap/lab/arm_swap_bend.py) · [Results](https://rayan-elidrissi.github.io/articles/arm-swap/lab/results/arm_swap.json) · [Bend results](https://rayan-elidrissi.github.io/articles/arm-swap/lab/results/arm_swap_bend.json) · [How to rerun it](https://rayan-elidrissi.github.io/articles/arm-swap/lab/reproduce.txt)
 
 ## References
 
