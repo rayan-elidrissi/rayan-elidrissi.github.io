@@ -118,7 +118,7 @@
     root.innerHTML=`<style>
       :host{display:block;background:#0c0c0c;margin:30px 0;color-scheme:dark}
       .flow{position:relative}video{position:absolute;display:block;aspect-ratio:8/5;border-radius:6%;object-fit:cover}
-      svg{display:block;width:100%;font-family:Arial,sans-serif}
+      svg{display:block;width:100%;font-family:var(--text-face,Arial,sans-serif)}
       @media(min-width:1040px){:host{width:min(1164px,92vw);margin-inline:calc((100% - min(1164px,92vw))/2)}}
       @media(max-width:768px){:host{max-width:400px;margin:24px auto}}
       @media print{:host{break-inside:avoid;print-color-adjust:exact}}
