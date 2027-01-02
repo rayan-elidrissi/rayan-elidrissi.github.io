@@ -1,0 +1,11 @@
+# Reproduction
+
+
+    pip install numpy scipy matplotlib pandas scikit-learn torch opencv-python
+
+| Article | Command | Input |
+| --- | --- | --- |
+| arm_swap | `python arm_swap.py calibration`, `python arm_swap.py joint`, `python arm_swap.py cartesian`, then `python arm_swap.py` | simulated |
+| arm_swap, bending elbow | `python arm_swap_bend.py 0.27`, `python arm_swap_bend.py 0.33`, then `python arm_swap_bend.py` | simulated |
+
+Run from the lab directory. Results depend on hardware.

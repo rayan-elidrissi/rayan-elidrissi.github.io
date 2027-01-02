@@ -75,28 +75,28 @@
       ]
     },
     {
-      "name": "S1 at Pulsar Robotics",
-      "url": "https://rayan-elidrissi.github.io/articles/pulsar/",
+      "name": "Robot arm swap",
+      "url": "https://rayan-elidrissi.github.io/articles/arm-swap/",
       "title": "Can a robot reuse a skill after an arm swap?",
-      "overview": "At Pulsar Robotics we built S1 around a modular core so that an operator could change its limbs and tools. That raises a question for anyone training policies on it. If the forearm gets 10% longer, how many new demonstrations does a pick-and-place skill need? In simulation the answer was zero, provided the controller knew the new length to within about 8 mm. With the old length in the model, the same policy missed every single part.",
-      "context": "Rayan El Idrissi · Pulsar Robotics · Former co-founder and Chief Science Officer · 2026",
+      "overview": "If a robot’s forearm gets 10% longer, how many new demonstrations does a pick-and-place skill need? In simulation the answer was zero, provided the controller knew the new length to within about 8 mm. With the old length in the model, the same policy missed every single part.",
+      "context": "Rayan El Idrissi · Robot learning · 2026",
       "results": [
         {
           "label": "Results",
-          "url": "https://rayan-elidrissi.github.io/articles/pulsar/lab/results/pulsar.json"
+          "url": "https://rayan-elidrissi.github.io/articles/arm-swap/lab/results/arm_swap.json"
         },
         {
           "label": "Results",
-          "url": "https://rayan-elidrissi.github.io/articles/pulsar/lab/results/pulsar.json"
+          "url": "https://rayan-elidrissi.github.io/articles/arm-swap/lab/results/arm_swap.json"
         },
         {
           "label": "Bend results",
-          "url": "https://rayan-elidrissi.github.io/articles/pulsar/lab/results/pulsar_bend.json"
+          "url": "https://rayan-elidrissi.github.io/articles/arm-swap/lab/results/arm_swap_bend.json"
         }
       ],
-      "topic": "S1 modular robot control at Pulsar Robotics",
+      "topic": "Policy transfer after a robotic arm swap",
       "summary": "A simulated arm swap tests how accurately a controller must know the new arm length to reuse a grasping policy on a modular robot.",
-      "markdown": "https://rayan-elidrissi.github.io/articles/pulsar/article.md",
+      "markdown": "https://rayan-elidrissi.github.io/articles/arm-swap/article.md",
       "related": [
         "https://rayan-elidrissi.github.io/articles/hand/",
         "https://rayan-elidrissi.github.io/articles/vibe/"

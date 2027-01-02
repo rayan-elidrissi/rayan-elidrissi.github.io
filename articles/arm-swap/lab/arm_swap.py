@@ -1,5 +1,5 @@
 """Does a pick-and-place policy survive a forearm swap? Kinematic 3-joint arm, behaviour cloning, 5 seeds, 100 held-out starts.
-All networks train at once as one batched ensemble. A generic arm, not S1: no Pulsar geometry or data is used."""
+All networks train at once as one batched ensemble. All geometry and inputs are synthetic."""
 import torch, time
 from common import *
 torch.set_num_threads(5); L1, H, TOOL, T = .30, .30, .12, 110; HOVER, GRASP = .14, .02; TRAY = torch.tensor([.05, .36, .05]); BUD = [5, 20, 50]; SEEDS = 5
@@ -65,12 +65,12 @@ def calibration():
     return res
 if __name__ == "__main__":
     t0 = time.time()
-    if sys.argv[1:] == ["calibration"]: (HERE / 'results' / 'pulsar_calibration.part.json').write_text(json.dumps(calibration(), default=float)); sys.exit()
+    if sys.argv[1:] == ["calibration"]: (HERE / 'results' / 'arm_swap_calibration.part.json').write_text(json.dumps(calibration(), default=float)); sys.exit()
     base = .30; arms = [.27, .33]; test = starts((100,), torch.Generator().manual_seed(999)); out = []; S = range(SEEDS); tick = lambda m: print(m, round(time.time() - t0, 1), flush=True)
     src = [demos(200, base, torch.Generator().manual_seed(s)) for s in S]; tgt = {(L, b, s): demos(b, L, torch.Generator().manual_seed(1000 + 100 * b + s + int(1e5 * L))) for L in arms for b in BUD for s in S}
     tick('demos')
     def log(name, rep, L, b, r): out.append(dict(policy=name, actions=rep, forearm=round(L / base, 2), demos=b, **{k: ci(v) for k, v in r.items()}))
-    part = lambda r: HERE / "results" / f"pulsar_{r}.part.json"                     # python pulsar.py joint | cartesian, then python pulsar.py to merge
+    part = lambda r: HERE / "results" / f"arm_swap_{r}.part.json"                     # python arm_swap.py joint | cartesian, then python arm_swap.py to merge
     for rep in sys.argv[1:] or ["joint", "cartesian"]:
         if len(sys.argv) == 1 and part(rep).exists(): out += json.loads(part(rep).read_text()); continue
         pick = lambda d: (d[0], d[1] if rep == "joint" else d[2]); pre = Ens(SEEDS, 16, 4, seed=7).fit([pick(d) for d in src], 5000, 2e-3)
@@ -91,6 +91,6 @@ if __name__ == "__main__":
         for L, ls in [(.9, "-"), (1.1, "--")]:
             r = ([x for x in out if x["policy"] == "reuse, model updated" and x["forearm"] == L and x["actions"] == "cartesian"] if nm == "fine-tune" else []) + [x for x in out if x["policy"] == nm and x["forearm"] == L and x["actions"] == "cartesian"]; ax[0].errorbar([x["demos"] for x in r], [100 * x["success"][0] for x in r], [100 * x["success"][1] for x in r], fmt="o" + ls, color=c, capsize=2, label=f"{'Pretrained' if nm == 'fine-tune' else 'From scratch'}, forearm {L:.0%}")
     ax[0].plot([0], [0], "x", color=GREY, ms=9, mew=2, label="Pretrained, old arm model"); ax[0].set_xlabel("Demonstrations on the new arm"); ax[0].set_title("Success on 100 unseen starts (%)"); ax[0].legend(fontsize=9)
-    e = cal["error"]; ax[1].errorbar([x["error_mm"] for x in e], [100 * x["success"][0] for x in e], [100 * x["success"][1] for x in e], fmt="o-", color=PURPLE, capsize=2); ax[1].axvline(12, color=GREY, ls=":", lw=1); ax[1].set_xlabel("Error in the forearm length the controller uses (mm)"); ax[1].set_title("Zero demonstrations, imperfect calibration"); save(fig, "pulsar")
+    e = cal["error"]; ax[1].errorbar([x["error_mm"] for x in e], [100 * x["success"][0] for x in e], [100 * x["success"][1] for x in e], fmt="o-", color=PURPLE, capsize=2); ax[1].axvline(12, color=GREY, ls=":", lw=1); ax[1].set_xlabel("Error in the forearm length the controller uses (mm)"); ax[1].set_title("Zero demonstrations, imperfect calibration"); save(fig, "arm_swap")
     for r in out: print(r["policy"].ljust(22), r["actions"][:5], r["forearm"], r["demos"], *[f"{k} {100 * r[k][0]:.0f}±{100 * r[k][1]:.0f}" for k in ["success", "reach", "grasp", "place"]])
-    dump("pulsar", dict(results=out, calibration=cal, seconds=time.time() - t0, source_demos=200, seeds=SEEDS, test_positions=100, grasp_tolerance_m=.012))
+    dump("arm_swap", dict(results=out, calibration=cal, seconds=time.time() - t0, source_demos=200, seeds=SEEDS, test_positions=100, grasp_tolerance_m=.012))

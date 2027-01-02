@@ -35,7 +35,7 @@ function chart(series,max,labels,selected=-1,unit='',hist=false){
  })
  return svg(a+labels.map((l,i)=>i%Math.ceil(n/(n===80?4:6))===0||i===n-1&&n<20?txt(x(i),243,l):'').join(''))
 }
-if(key==='pulsar')panel(['Reach','Endpoint path'],[['Forearm length',50,150,125,'%'],['Elbow angle',0,150,65,'°']],'Planar geometry study · both original links have unit length. The shoulder stays fixed. Lengths are normalized and do not represent S1 dimensions or trials.',(t,l,a)=>{
+if(key==='arm_swap')panel(['Reach','Endpoint path'],[['Forearm length',50,150,125,'%'],['Elbow angle',0,150,65,'°']],'Planar geometry study · both original links have unit length. The shoulder stays fixed. Lengths are normalized for this simulation.',(t,l,a)=>{
  let L=l/100,p=(r,j)=>[314+132*r*Math.cos((j-42)*Math.PI/180),156+132*r*Math.sin((j-42)*Math.PI/180)]
  let g=seq(15).map(i=>line(i*48,0,i*48,338,'#222')).join('')+seq(8).map(i=>line(0,i*48,690,i*48,'#222')).join('')
  g+=line(214,242.163,314,156,'#aaa',9)

@@ -1,9 +1,9 @@
-"""The policy of pulsar.py, unchanged, on an arm whose elbow bends under gravity behind the encoder.
-Quasi-static: the arm is in balance at every control step, without vibration or contact forces. A generic arm, not S1: no Pulsar geometry or data is used.
-Usage: python pulsar_bend.py 0.27 and 0.33, then python pulsar_bend.py to merge."""
+"""The policy of arm_swap.py, unchanged, on an arm whose elbow bends under gravity behind the encoder.
+Quasi-static: the arm is in balance at every control step, without vibration or contact forces. All geometry and inputs are synthetic.
+Usage: python arm_swap_bend.py 0.27 and 0.33, then python arm_swap_bend.py to merge."""
 import time, torch
 from scipy.optimize import least_squares
-from pulsar import *
+from arm_swap import *
 G, M_ARM, M_TOOL = 9.81, .8, .5                                                     # forearm and gripper mass, kg
 def fkb(q, L, c, load=0.):
     """Tool position when the elbow has compliance c (rad per N m). The bend adds to the angle read by the encoder. load: mass held, kg."""
@@ -24,8 +24,8 @@ def calibrate(L, c, k, noise, bend, g):
     """k resting poses. An external probe reads the tool with `noise` mm of error per axis. Least squares on the length, and on the bend if asked."""
     q = torch.tensor(np.c_[g.uniform(-1, 1, k), g.uniform(.3, 1.2, k), g.uniform(-2.2, -1.0, k)], dtype=torch.float64); p = fkb(q, L, c) + torch.tensor(g.normal(0, noise / 1000, (k, 3)))
     r = least_squares(lambda v: ((fkb(q, v[0], v[1] / 100 if bend else 0.) - p) * 1000).numpy().ravel(), [.30, 0.][:1 + bend], x_scale=.01).x; return r[0], r[1] / 100 if bend else 0.
-part = lambda L: HERE / "results" / f"pulsar_bend_{L:.2f}.part.json"
-if __name__ == "__main__" and len(sys.argv) == 1: rows = sum([json.loads(part(L).read_text()) for L in (.27, .33)], []); dump("pulsar_bend", dict(rows=rows, noise_mm=1, repeats=10, seeds=SEEDS, masses_kg=[M_ARM, M_TOOL, .2]))
+part = lambda L: HERE / "results" / f"arm_swap_bend_{L:.2f}.part.json"
+if __name__ == "__main__" and len(sys.argv) == 1: rows = sum([json.loads(part(L).read_text()) for L in (.27, .33)], []); dump("arm_swap_bend", dict(rows=rows, noise_mm=1, repeats=10, seeds=SEEDS, masses_kg=[M_ARM, M_TOOL, .2]))
 elif __name__ == "__main__":
     torch.set_num_threads(4); t0 = time.time(); test = starts((100,), torch.Generator().manual_seed(999)); src = [demos(200, .30, torch.Generator().manual_seed(s)) for s in range(SEEDS)]; pre = Ens(SEEDS, 16, 4, seed=7).fit([(d[0], d[2]) for d in src], 5000, 2e-3); print("policy", round(time.time() - t0), flush=True)
     SAG = [0, 5, 10, 20, 30, 40]; ways = [("exact length", 0, 0), ("10 touches, length only", 10, 0), ("10 touches, length and bend", 10, 1)]; rows = []; L = float(sys.argv[1])

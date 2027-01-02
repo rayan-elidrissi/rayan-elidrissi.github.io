@@ -193,20 +193,13 @@ function createRobotCell({studio,rest:restPoses,catalog,conveyor,model,locations
     for(let j=-3;j<=3;j++)B(7*j,0,38,3,30,1,9);
     B(0,2,39,56,4,2,cyan);
   });
-  object(3,0,()=>{ // S1 shoulder interfaces, machined torso, eyes and black visor
-
-    B(0,0,16,39,29,10,10,4);
-    B(0,0,38,47,34,49,alloy,6);
-    for(const s of [-1,1]){
-      B(s*23,0,34,2,19,22,rubber,1);
-      disc(s*25,0,55,12,5,10,0);disc(s*29,0,55,11,6,rubber,0);
-      disc(s*33,0,55,10,5,alloy,0);disc(s*35.5,0,55,9,1,9,0);
-      ring(s*17,0,66,3,1.15,10,PI/2);
-      for(const sign of [-1,1])B(s*3.4,-17,42+sign*3.4,6,1.2,6,16,.6);
-    }
-    disc(0,0,65,9,7,10);
-    ball(0,0,76,14,13,12,alloy,20);ball(0,-6,76,12,10,11,16,20);
-    ball(-4,-14,81,4,1,1.5,10);
+  object(3,0,()=>{
+    B(0,0,7,47,38,10,rubber,3);
+    B(-12,0,34,13,15,48,alloy,3);
+    B(6,0,57,49,13,11,alloy,3);
+    for(const x of [-12,25])disc(x,0,57,9,17,rubber,1);
+    B(25,0,45,9,10,19,alloy,2);
+    for(const s of [-1,1])B(25+s*6,0,32,4,8,12,rubber,1);
   });
   object(4,.09,()=>{ // Crowd localization
     const people=[[-22,19,6,66],[5,25,28,72],[28,10,15,60],[-26,-13,35,58],[2,-14,32,67],[24,-19,37,49]];

@@ -1,14 +1,14 @@
 # Can a robot reuse a skill after an arm swap?
 
-[Original article](https://rayan-elidrissi.github.io/articles/pulsar/)
+[Original article](https://rayan-elidrissi.github.io/articles/arm-swap/)
 
-Rayan El Idrissi · Pulsar Robotics · Former co-founder and Chief Science Officer · 2026
+Rayan El Idrissi · Robot learning · 2026
 
 Research post · Simulation
 
-[Code](https://rayan-elidrissi.github.io/articles/pulsar/lab/pulsar.py) · [Results](https://rayan-elidrissi.github.io/articles/pulsar/lab/results/pulsar.json) · [S1](https://www.pulsar-robotics.com/s1/)
+[Code](https://rayan-elidrissi.github.io/articles/arm-swap/lab/arm_swap.py) · [Results](https://rayan-elidrissi.github.io/articles/arm-swap/lab/results/arm_swap.json)
 
-At Pulsar Robotics we built S1 around a modular core so that an operator could change its limbs and tools. That raises a question for anyone training policies on it. If the forearm gets 10% longer, how many new demonstrations does a pick-and-place skill need? In simulation the answer was zero, provided the controller knew the new length to within about 8 mm. With the old length in the model, the same policy missed every single part.
+If a robot’s forearm gets 10% longer, how many new demonstrations does a pick-and-place skill need? In simulation the answer was zero, provided the controller knew the new length to within about 8 mm. With the old length in the model, the same policy missed every single part.
 
 Fig. 01. Success of one pretrained policy when the controller’s forearm length is wrong, then the same task learned with 0 to 50 demonstrations on the new arm. Mean and 95% interval over five training seeds, 100 unseen starting positions each. Move the slider or click the chart.
 
@@ -29,7 +29,7 @@ Demonstrations are the expensive part of imitation learning. Someone has to stan
 
 ## The simulated arm
 
-The arm has three joints and a gripper that points down. Both links are 30 cm long before the swap. This is a generic arm. It uses no S1 dimensions and no Pulsar data. The policy is a small neural network with two hidden layers of 128 units. It sees the joint angles, the wrist position computed by the arm model, the part position and the state of the gripper. It outputs a motion and an open or close command.
+The arm has three joints and a gripper that points down. Both links are 30 cm long before the swap. The simulation uses a generic arm and synthetic data. The policy is a small neural network with two hidden layers of 128 units. It sees the joint angles, the wrist position computed by the arm model, the part position and the state of the gripper. It outputs a motion and an open or close command.
 
 I pretrained it on 200 scripted demonstrations. Noise was added to the demonstrator’s motion so that the data contained recoveries as well as perfect trajectories [1]. A grasp counts only if the gripper closes within 12 mm of the part, horizontally and vertically. A trial succeeds when the part is released inside the tray.
 
@@ -91,11 +91,10 @@ fit length and stiffness on the ten touches
 
 On the shorter forearm, the narrow gripper stayed at 89% even with both numbers fitted. There the policy itself misses by 4 mm. That is the point where calibration has done its work and new demonstrations are worth collecting.
 
-## Where the robot comes in
+## What to test on hardware
 
-Fig. 04. S1 arm assemblies, from the product render on the Pulsar Robotics website. The experiment on this page does not use this geometry.
 
-S1 is the reason I asked the question. I have no S1 transfer trials that I can publish, and the numbers above say nothing about its accuracy. What carries over is the order of operations. After a swap, calibrate first, run the old policy second and collect demonstrations only for what still fails.
+These results come from simulation. On a physical arm, I would calibrate the new link, test the original policy and collect demonstrations only for the failures that remain.
 
 ## Limitations
 
@@ -110,9 +109,8 @@ The next version belongs on hardware, with two forearms and one part. I would lo
 
 ## Acknowledgements
 
-S1 is the work of the whole Pulsar Robotics team, [listed here](https://www.pulsar-robotics.com/about-us/).
 
-The experiments on this page were designed, coded and run with Claude, from Anthropic, on my laptop in December 2026, and the text was drafted with it. [Script](https://rayan-elidrissi.github.io/articles/pulsar/lab/pulsar.py) · [Bending elbow](https://rayan-elidrissi.github.io/articles/pulsar/lab/pulsar_bend.py) · [Results](https://rayan-elidrissi.github.io/articles/pulsar/lab/results/pulsar.json) · [Bend results](https://rayan-elidrissi.github.io/articles/pulsar/lab/results/pulsar_bend.json) · [How to rerun it](https://rayan-elidrissi.github.io/articles/pulsar/lab/reproduce.txt)
+The experiments on this page were designed, coded and run with Claude, from Anthropic, on my laptop in December 2026, and the text was drafted with it. [Script](https://rayan-elidrissi.github.io/articles/arm-swap/lab/arm_swap.py) · [Bending elbow](https://rayan-elidrissi.github.io/articles/arm-swap/lab/arm_swap_bend.py) · [Results](https://rayan-elidrissi.github.io/articles/arm-swap/lab/results/arm_swap.json) · [Bend results](https://rayan-elidrissi.github.io/articles/arm-swap/lab/results/arm_swap_bend.json) · [How to rerun it](https://rayan-elidrissi.github.io/articles/arm-swap/lab/reproduce.txt)
 
 ## References
 

@@ -130,7 +130,7 @@
   for (const control of controls) control.disabled = true;
   activity.textContent = 'Loading simulation…';
   const assetBase = new URL('../', document.currentScript.src);
-  const assets = ['duo/model.js?v=da30c08ef7', 'duo/flow.js?v=d1103e35be', 'duo/kitchen-gpu.js?v=da30c08ef7', 'duo/studio.js?v=da30c08ef7', 'duo/robot-cell.js?v=d1103e35be'];
+  const assets = ['duo/model.js?v=arm1', 'duo/flow.js?v=d1103e35be', 'duo/kitchen-gpu.js?v=da30c08ef7', 'duo/studio.js?v=da30c08ef7', 'duo/robot-cell.js?v=arm1'];
   // Load the motion data only once its target model exists.
   function loadScript(path) {
     return new Promise((resolve,reject) => {
