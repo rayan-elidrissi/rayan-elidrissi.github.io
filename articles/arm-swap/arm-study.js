@@ -10,7 +10,7 @@
   const dot = (x,y,r,c) => `<circle cx="${x}" cy="${y}" r="${r}" fill="${c}"/>`;
   const text = (x,y,s,anchor='middle') => `<text x="${x}" y="${y}" text-anchor="${anchor}">${s}</text>`;
   function bind(root,select){
-    const buttons=[...root.querySelectorAll('button')];
+    const buttons=[...root.querySelectorAll('.modes button')];
     buttons.forEach((b,i)=>b.onclick=()=>{
       buttons.forEach(el=>el.setAttribute('aria-pressed',el===b));
       select(i);
@@ -23,8 +23,8 @@
     const data=window.LAB[root.dataset.results];
     const names=bend?['12 mm grip','6 mm grip']:['Calibration','27 cm arm','33 cm arm'];
     root.querySelector('.plate').outerHTML=header(bend?'Elbow bend and grasp success':'Policy transfer',names)+
-      '<div class="key"></div><div class="canvas"></div><label class="adjust"><span></span><output></output><input type="range" min="0"></label><div class="stats" aria-live="polite"></div>';
-    const canvas=root.querySelector('.canvas'), input=root.querySelector('input');
+      '<div class="key"></div><div class="canvas"></div><div class="adjust"><span></span><div class="stepper"><button type="button" aria-label="Previous sample">‹</button><output></output><button type="button" aria-label="Next sample">›</button></div></div><div class="stats" aria-live="polite"></div>';
+    const canvas=root.querySelector('.canvas'), [prev,next]=root.querySelectorAll('.stepper button');
     let t,k,at,labels;
     function draw(){
       const xs=t.xs,w=canvas.clientWidth,h=Math.max(236,Math.min(420,w*.42)),left=51,right=w-16,bottom=h-36;
@@ -67,18 +67,22 @@
       root.querySelector('.stats').innerHTML=rows;
       const val=xs[k]+(bend||t===data[0]?' mm':' demos');
       root.querySelector('output').value=val;
-      input.setAttribute('aria-valuetext',val);
+      prev.disabled=k===0; next.disabled=k===xs.length-1;
     }
     function choose(i){
       k=Math.min(t.xs.length-1,Math.max(0,i));
-      input.value=t.xs[k];draw();
+      draw();
     }
     const nearest=(v,x)=>t.xs.reduce((best,_,i)=>Math.abs(x(i)-v)<Math.abs(x(best)-v)?i:best,0);
-    input.onkeydown=e=>{
+    prev.onclick=()=>choose(k-1);
+    next.onclick=()=>choose(k+1);
+    canvas.tabIndex=0;
+    canvas.onkeydown=e=>{
+      if(e.key==='Home'||e.key==='End'){e.preventDefault();choose(e.key==='Home'?0:t.xs.length-1);return}
       const step={ArrowLeft:-1,ArrowRight:1,ArrowUp:1,ArrowDown:-1}[e.key];
       if(step){e.preventDefault();choose(k+step)}
     };
-    input.oninput=()=>choose(nearest(+input.value,i=>t.xs[i]));
+
     canvas.onclick=e=>choose(nearest(e.clientX-canvas.getBoundingClientRect().left,at));
     canvas.onpointermove=e=>{
       if(e.pointerType!=='mouse')return;
@@ -86,28 +90,33 @@
       if(i!==k)choose(i);
     };
     bind(root,i=>{
-      t=data[i]; input.max=t.xs.at(-1);
+      t=data[i];
       labels=bend?['Exact length','10 touches','Length + bend']:i?['Pretrained','From scratch','Old model']:['Pretrained policy'];
       root.querySelector('.key').innerHTML='<b>Success rate ↑</b>'+labels.map((s,j)=>swatch(j,s)).join('');
       const label=bend?'Tool deflection':i?'New demonstrations':'Calibration error';
       root.querySelector('.adjust span').textContent=label;
-      input.setAttribute('aria-label',label);
+      canvas.setAttribute('aria-label',label+'. Use arrow keys to select a measurement.');
       choose(t.start);
     });
     new ResizeObserver(draw).observe(canvas);
   }
 
+  function field(name,unit,min,max,value,step){
+    return `<div class="adjust"><span>${name}</span><div class="stepper">
+      <button type="button" aria-label="Decrease ${name}">−</button>
+      <label><input type="number" inputmode="decimal" aria-label="${name} (${unit})" min="${min}" max="${max}" step="${step}" value="${value}">${unit}</label>
+      <button type="button" aria-label="Increase ${name}">+</button></div></div>`;
+  }
   function arm(){
     geometry.innerHTML=header('Wrist displacement',['Reach','Wrist path'])+
       '<div class="summary"></div><div class="canvas"></div><div class="ranges">'+
-      '<label class="adjust">Forearm length<output></output><input aria-label="Forearm length" type="range" min="150" max="450" value="330"></label>'+
-      '<label class="adjust">Elbow flexion<output></output><input aria-label="Elbow flexion" type="range" min="0" max="150" value="65"></label></div>'+
+      field('Forearm length','cm',15,45,33,0.1)+field('Elbow flexion','°',0,150,65,1)+'</div>'+
       '<figcaption>The upper arm stays at 30 cm. Reach is the straight-line distance from shoulder to wrist. Wrist offset is the distance between the two wrist positions at the same angle. At 0° the arm is straight.</figcaption>';
     const [length,angle]=geometry.querySelectorAll('input'),canvas=geometry.querySelector('.canvas');
     canvas.before(geometry.querySelector('.ranges'));
     let path;
     function paint(){
-      const L=+length.value, a=+angle.value, rad=Math.PI/180;
+      const L=Math.round(+length.dataset.current*10), a=+angle.dataset.current, rad=Math.PI/180;
       const w=canvas.clientWidth, scale=(Math.min(w,560)-42)/680, h=(path?800:Math.max(230,Math.max(300,L)*Math.sin((a-45)*rad))+Math.max(110,-Math.max(300,L)*Math.sin((a-45)*rad)))*scale+56;
       const cx=w/2-115*scale,cy=20+(path?350:Math.max(110,-Math.max(300,L)*Math.sin((a-45)*rad)))*scale;
       const pt=(r,deg)=>[cx+scale*r*Math.cos((deg-45)*rad),cy+scale*r*Math.sin((deg-45)*rad)];
@@ -130,14 +139,27 @@
       g+=text(base[0]-10,base[1]+24,'Shoulder','start')+text(cx-12,cy-12,'Elbow','end');
       canvas.innerHTML=svg(w,h,path?'Wrist paths over 150 degrees of flexion':'Dashed lines show shoulder-to-wrist reach',g);
       geometry.querySelector('.summary').innerHTML=[['Original reach',reach(300)+' cm'],['New reach',reach(L)+' cm'],['Wrist offset',Math.abs(L-300)+' mm']].map(([n,v],i)=>'<div>'+(i===2?'<span>'+n+'</span>':swatch(i,n))+'<b>'+v+'</b></div>').join('');
-      [length,angle].forEach((el,i)=>{
-        const val=i?a+'°':L/10+' cm';
-        el.previousElementSibling.value=val;
-        el.setAttribute('aria-valuetext',val);
-      });
+    }
+    for(const el of [length,angle]){
+      const [minus,plus]=el.closest('.stepper').querySelectorAll('button');
+      function update(value){
+        const v=Math.max(+el.min,Math.min(+el.max,fmt(Math.round(value/el.step)*el.step)));
+        el.dataset.current=v;
+        minus.disabled=v===+el.min; plus.disabled=v===+el.max;
+      }
+      function commit(value){
+        update(value);
+        el.value=el.dataset.current;
+        paint();
+      }
+      update(+el.value);
+      el.oninput=()=>{if(el.value && el.validity.valid){update(+el.value);paint()}};
+      el.onblur=()=>commit(el.value===''?+el.dataset.current:+el.value);
+      el.onkeydown=e=>{if(e.key==='Enter')el.blur()};
+      minus.onclick=()=>commit(+el.dataset.current-Number(el.step));
+      plus.onclick=()=>commit(+el.dataset.current+Number(el.step));
     }
     bind(geometry,i=>{path=i;paint()});
-    length.oninput=angle.oninput=paint;
     new ResizeObserver(paint).observe(canvas);
   }
   arm();
