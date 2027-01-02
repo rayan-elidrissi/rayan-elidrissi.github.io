@@ -107,21 +107,22 @@
     const a0=Math.atan2(-112.57,28), b0=Math.atan2(-5.2,134.9);
     const clamp=(v,min,max)=>Math.max(min,Math.min(max,v));
     const image=(i,x,y,w,h)=>`<image href="assets/so101/${i}.png" x="${x}" y="${y}" width="${w}" height="${h}"/>`;
-    const actual=160, old=135, X=184,Y=-88, phi=44*rad;
+    const actual=160, old=135, phi=44*rad;
+    let X=184,Y=-88;
     const tx=145*Math.cos(phi)+8*Math.sin(phi),ty=145*Math.sin(phi)-8*Math.cos(phi);
-    geometry.innerHTML=`<header>Same target, longer arm</header>
-      <p>We replaced a 135 mm forearm with a 160 mm one. What happens if the robot keeps using the old length?</p>
+    geometry.innerHTML=`<header>Can the longer arm hit the target?</header>
+      <p>The forearm is now 160 mm long. Drag the green ring to try different targets before and after calibration.</p>
       <div class="demo">
-        <svg class="plan" viewBox="-108 -164 515 300" role="img" aria-label="The white dot is the gripper. The green ring is the target.">
+        <svg class="plan" viewBox="-110 -168 536 320" role="group" aria-label="The white dot is the gripper. The green ring is the target.">
           <path d="M-105 119H393" stroke="#444" stroke-width=".5"/>
           ${image(0,-103,-13,126,134)}
           <g class="upper">${image(1,-15,-133,56,147)}</g>
           <g class="forearm"><g transform="scale(${actual/B} 1) rotate(${-b0/rad})">${image(2,-15,-24,163,41)}</g></g>
           <g class="tool">${image(3,-14,-59,182,97)}</g>
-          <g transform="translate(${X+tx} ${Y+ty})">
+          <g class="goal" tabindex="0" role="group" aria-label="Move the target with the arrow keys. Home resets its position." transform="translate(${X+tx} ${Y+ty})">
             <path d="M0 13V62" stroke="#8fe0bf" stroke-width="1.3"/>
             <circle r="12" stroke="#8fe0bf" stroke-width="2.8" fill="#0a251b"/>
-            <text y="87">Target</text>
+            <text y="87">Drag me</text><circle r="42" fill="transparent"/>
           </g>
           <circle class="tip" r="6" stroke="#111" stroke-width="1" fill="#fff"/>
         </svg>
@@ -145,9 +146,38 @@
       place('.tip',x+tx,y+ty,0);
     }
     let corrected=false,model=old,frame;
+    const goal=q('.goal'),plan=q('.plan');
+    function move(x,y){
+      X=clamp(x,112,218);
+      Y=clamp(y,-119,-56);
+      place('.goal',X+tx,Y+ty,0);
+      draw(model);
+    }
+    const point=e=>new DOMPoint(e.clientX,e.clientY).matrixTransform(plan.getScreenCTM().inverse());
+    let drag;
+    goal.onpointerdown=e=>{
+      if(drag || e.button!==0)return;
+      const p=point(e);
+      drag={id:e.pointerId,x:p.x-X,y:p.y-Y};
+      goal.setPointerCapture(e.pointerId);
+    };
+    goal.onpointermove=e=>{
+      if(e.pointerId!==drag?.id)return;
+      const p=point(e);
+      move(p.x-drag.x,p.y-drag.y);
+    };
+    goal.onlostpointercapture=()=>{drag=null};
+    goal.onkeydown=e=>{
+      const delta={ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,-1],ArrowDown:[0,1]}[e.key];
+      if(e.key==='Home'){e.preventDefault();move(184,-88)}
+      if(!delta)return;
+      e.preventDefault();
+      const step=e.shiftKey?10:2;
+      move(X+step*delta[0],Y+step*delta[1]);
+    };
     function explain(){
       q('.answer strong').textContent=corrected?'On target':'25 mm too far';
-      q('.answer p').textContent=corrected?'The robot now uses 160 mm. The white dot lands inside the green ring.':'The white dot is the gripper. It overshoots the green ring.';
+      q('.answer p').textContent=corrected?'The robot now uses 160 mm. The white dot lands inside the green ring.':'The robot still assumes 135 mm. Its gripper (white dot) misses every target by 25 mm.';
       q('button').textContent=corrected?'Show the miss again':'Tell the robot it’s 160 mm';
       geometry.classList.toggle('corrected',corrected);
     }
