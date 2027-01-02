@@ -102,60 +102,68 @@
   }
 
   function arm(){
-    const grad=(name,colors,dir='x2="0" y2="1"')=>
-      '<linearGradient id="'+name+'" '+dir+'>'+colors.map((c,i)=>'<stop offset="'+i/(colors.length-1)+'" stop-color="'+c+'"/>').join('')+'</linearGradient>';
     const defs=`<defs>
-      ${grad('shell',['#717d8c','#ecf1f4','#fff','#d8dfe6','#b8c3ce','#74808e','#384452'])}
-      ${grad('steel',['#36404b','#a5b4c3','#fff','#677482','#26303d','#0e141a','#434e5c'])}
-      ${grad('graphite',['#171d26','#4e5965','#252e39','#10151e','#06090f','#333c48'])}
-      ${grad('rim',['#f1f6ff','#828e9a','#343e4b','#111822'],'x2=".55" y2="1"')}
-      ${grad('upright',['#455263','#d4dbe2','#f9fbff','#929eab','#404b59'],'x2="1" y2="0"')}
-      <pattern id="peg" width="26" height="26" patternUnits="userSpaceOnUse"><circle cx="1.5" cy="1.5" r="1.3" fill="#374351"/></pattern>
+      <marker id="tip" viewBox="0 0 10 8" refX="10" refY="4" markerWidth="10" markerHeight="8" orient="auto-start-reverse" markerUnits="userSpaceOnUse">
+        <path d="M0 0L10 4L0 8Z" fill="white" stroke="none"/>
+      </marker>
       <g id="servo">
-        <circle r="57" fill="url(#rim)" stroke="#0a1017" stroke-width="3"/>
-        <circle r="52" fill="url(#shell)"/><circle r="44" fill="#111720"/>
-        <circle r="40" fill="url(#rim)"/><circle r="37" fill="url(#graphite)"/>
-        ${Array.from({length:8},(_,i)=>`<g transform="rotate(${i*45}) translate(0 30)"><circle r="3.7" fill="#090e14" stroke="#748090"/><path d="M-1.8 0H1.8" stroke="#7a8594"/></g>`).join('')}
-        <circle r="21" fill="url(#steel)"/><circle r="18" fill="#1a222c"/>
-        <circle r="12" fill="none" stroke="#89baff" stroke-width="3" stroke-dasharray="52 24"/>
+        <circle r="56" fill="#161616"/>
+        ${[52,45,42,30,26,18].map(r=>`<circle r="${r}"/>`).join('')}
+        ${Array.from({length:12},(_,i)=>`<g transform="rotate(${i*30}) translate(0 36)"><circle r="2.8"/><path d="M-1.5 0H1.5"/></g>`).join('')}
+        <path class="axis" d="M-65 0H65M0 -65V65"/>
       </g>
-      <g id="jaw"><path d="M-43 65H-19V85L-26 90V114H-36V91L-43 84Z" fill="url(#upright)" stroke="#111722" stroke-width="2"/><rect x="-27" y="94" width="6" height="22" rx="2" fill="#758494"/><circle cx="-31" cy="77" r="4" fill="#1a2129"/></g>
+      <g id="jaw"><path d="M-43 65H-19V85L-26 90V114H-36V91L-43 84Z" fill="#161616"/>
+        <path d="M-39 68V82L-32 90V110H-27M-26 95H-21V114H-26"/>
+        <circle cx="-31" cy="77" r="4"/></g>
     </defs>`;
-    const housing=(x,y,w,h,fill,rx=3)=>`<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${rx}" fill="url(#${fill})"/>`;
-    const link=(l)=>`
-      <path d="M4 -30 Q15 -72 68 -49 T${l-8} -35" fill="none" stroke="#111a23" stroke-width="13"/>
-      <path d="M4 -33 Q15 -75 68 -52 T${l-8} -38" fill="none" stroke="#596472" stroke-width="3"/>
-      ${housing(0,-23,l,46,'steel',12)}
-      ${housing(0,-34,l*.58,68,'shell',13)}
-      ${housing(l*.58-12,-35,14,70,'graphite')}
-      ${housing(l*.58+4,-26,l*.42-4,52,'shell',8)}
-      ${housing(l-45,-30,22,60,'graphite')}
-      ${l>210?housing(65,-10,45,16,'graphite',7)+'<rect x="72" y="-4" width="22" height="4" fill="#99c7ff"/>':''}`;
+    const housing=(x,y,w,h,rx=3)=>`<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${rx}" fill="#171717"/>`;
+    function link(l){
+      const end=l-34;
+      return `<path d="M15 -39 Q44 -68 88 -49 T${end} -36 M15 -45 Q44 -74 88 -55 T${end} -42"/>
+        ${housing(0,-25,l,50,10)}
+        ${housing(0,-34,l*.58,68,10)}
+        ${housing(l*.58-14,-35,14,70)}
+        ${housing(end-14,-29,22,58)}
+        <path d="M42 -28H${l*.58-14}M42 28H${l*.58-14}M${l*.58} -20H${end-14}M${l*.58} 20H${end-14}"/>
+        <path class="axis" d="M0 0H${l}"/>
+        ${l>200?housing(64,-9,36,18,6)+'<path d="M70 0H94"/><circle cx="108" cy="20" r="2"/><circle cx="108" cy="-20" r="2"/>':''}`;
+    }
+    const tag=(n,x,y)=>`<g transform="translate(${x} ${y})"><circle r="20" fill="#343434" stroke="none"/><text y="1">${n}</text></g>`;
+    function dimension(l,rotation){
+      const flip=rotation>90?180:0;
+      return `<path class="witness" d="M0 -62V-112M${l} -48V-112"/>
+        <path d="M0 -100H${l}" marker-start="url(#tip)" marker-end="url(#tip)"/>
+        <text transform="translate(${l/2} -127) rotate(${flip})">${l/10} cm</text>`;
+    }
     const metric=(name,id)=>'<div><dt>'+name+'</dt><dd id="'+id+'"></dd></div>';
-    geometry.innerHTML=`<header>Grab the wrist<button type="button" class="reset-arm">Reset</button></header>
-      <p id="drag-tip">Drag the blue joint to change forearm length and elbow flexion.</p>
-      <div class="rig"><svg class="robot" viewBox="0 -30 885 1006" aria-label="Interactive two-link robot arm">
-        ${defs}<rect width="100%" height="100%" fill="url(#peg)"/>
-        ${[150,300,450].map(r=>`<path d="M${330+r/Math.SQRT2} ${365-r/Math.SQRT2} A${r} ${r} 0 0 1 ${330+r*Math.cos(105*Math.PI/180)} ${365+r*Math.sin(105*Math.PI/180)}" fill="none" stroke="#445975" stroke-width="2" stroke-dasharray="6 9"/>`).join('')}
+    geometry.innerHTML=`<header>Arm geometry<button type="button" class="reset-arm">Reset</button></header>
+      <p id="drag-tip">Drag the wrist above the gripper to change the length and angle of the forearm.</p>
+      <div class="rig"><svg class="robot" viewBox="-15 -94 955 1060" aria-label="Dimensioned side view of an adjustable robotic arm">
+        ${defs}
+        <g fill="none" stroke="#dedede" stroke-width="1.5" stroke-linejoin="round">
+        ${[150,300,450].map(r=>`<path d="M${330+r/Math.SQRT2} ${365-r/Math.SQRT2} A${r} ${r} 0 0 1 ${330+r*Math.cos(105*Math.PI/180)} ${365+r*Math.sin(105*Math.PI/180)}" class="axis"/>`).join('')}
+        <path d="M25 731H850M118 510V731M330 120V790" class="axis"/>
         <g transform="translate(117.868 577.132)">
-          <ellipse cy="148" rx="108" ry="16" fill="#010409"/>
-          ${housing(-96,120,192,26,'graphite')}${housing(-85,111,170,13,'steel')}
-          ${housing(-65,66,130,49,'upright',8)}${housing(-69,55,138,16,'graphite')}
-          ${housing(-54,-7,108,65,'upright')}
-          <g transform="rotate(-45)">${link(300)}</g><use href="#servo"/>
+          ${housing(-96,120,192,26)}${housing(-85,111,170,13)}
+          ${housing(-65,66,130,45,8)}${housing(-69,55,138,16)}
+          ${housing(-54,-7,108,65)}
+          <path d="M-94 139H94M-62 64H62M-54 75H54M-54 105H54"/>
+          ${[-76,76].map(x=>`<circle cx="${x}" cy="132" r="3"/>`).join('')}
+          <g transform="rotate(-45)">${link(300)}${dimension(300,-45)}</g><use href="#servo"/>
         </g>
-        <path class="reach-line" stroke="#a5caff" stroke-dasharray="7 8" stroke-width="2"/>
+        <path class="reach-line" stroke="#aaa" stroke-dasharray="7 8"/>
         <g class="forearm"></g><use href="#servo" transform="translate(330 365) scale(.91)"/>
+        <path d="M300 320L258 268H228"/>${tag(2,208,268)}
         <g class="grasp" tabindex="0" role="button" aria-label="Wrist. Left and right change length. Up and down change angle. Home resets." aria-describedby="drag-tip">
-          ${housing(-24,0,48,62,'upright')}${housing(-44,40,88,30,'graphite',6)}
-          ${housing(-38,54,76,6,'steel')}<use href="#jaw"/><use href="#jaw" transform="scale(-1 1)"/>
-          <circle r="58" fill="#8fbfff" fill-opacity=".12" stroke="#8fbfff" stroke-width="2"/>
+          ${housing(-24,0,48,62)}${housing(-44,40,88,30,6)}
+          ${housing(-38,54,76,6)}<use href="#jaw"/><use href="#jaw" transform="scale(-1 1)"/>
           <use href="#servo" transform="scale(.67)"/>
-          <circle r="22" fill="#a3cbff" stroke="#122434" stroke-width="4"/>
-          <path d="M-10 0H10M0 -10V10" stroke="#193755" stroke-width="3"/>
-          <circle r="73" fill="transparent"/>
-        </g>
+          <circle r="50" stroke-dasharray="5 6"/>
+          <path d="M44 23L68 42H88"/>${tag(3,108,42)}
+          <circle r="74" fill="transparent" stroke="none"/>
+        </g></g>
       </svg>
+
       <dl aria-live="polite">${metric('Forearm length','arm-length')}${metric('Elbow flexion','arm-angle')}${metric('Wrist offset','arm-offset')}${metric('Original reach','arm-before')}${metric('New reach','arm-after')}</dl></div>
       <figcaption>Both links start at 30 cm. The dashed line measures shoulder-to-wrist reach. Offset compares wrist positions at the same angle. The illustrated gripper stays vertical.</figcaption>`;
     const q=s=>geometry.querySelector(s), wrist=q('.grasp'), scene=q('.robot');
@@ -165,7 +173,8 @@
       angle=Math.min(150,Math.max(0,Math.round(a)));
       const theta=(angle-45)*Math.PI/180,x=330+length*Math.cos(theta),y=365+length*Math.sin(theta);
       q('.forearm').setAttribute('transform','translate(330 365) rotate('+(angle-45)+')');
-      q('.forearm').innerHTML=link(length);
+      q('.forearm').innerHTML=link(length)+dimension(length,angle-45)+
+        '<g transform="translate('+length/2+' 0) rotate('+(45-angle)+')">'+tag(1,0,0)+'</g>';
       wrist.setAttribute('transform','translate('+x+' '+y+')');
       q('.reach-line').setAttribute('d','M117.868 577.132L'+x+' '+y);
       const reach=r=>fmt(Math.sqrt(90000+r*r+600*r*Math.cos(angle*Math.PI/180))/10)+' cm';

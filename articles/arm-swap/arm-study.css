@@ -61,21 +61,21 @@
 }
 @container(max-width:370px){.project-post .arm-study .stepper button{width:34px}.project-post .arm-study .stepper :is(output,label){min-width:76px;font-size:15px}.arm-study .adjust>span{font:14px var(--text-face);letter-spacing:-.02em}}
 .project-post .arm-study .stepper label{width:86px}.project-post .arm-study .stepper label input{flex:none;width:4.3ch}
-.project-post .arm-study[data-key]{background:#0b0e13}
-.arm-study #drag-tip{color:#bcc9d8;margin:0 0 18px}
+.project-post .arm-study[data-key]{background:radial-gradient(ellipse at 32% 65%,#211e20,#0c0c0d 68%)}
+.arm-study #drag-tip{color:#cecece;margin:0 0 18px}
 .arm-study[data-key] header{margin-bottom:10px}
-.project-post .arm-study .reset-arm{background:none;color:#b4ceef;border:1px solid #42546a;border-radius:30px;font:15px var(--text-face);padding:8px 18px}
+.project-post .arm-study .reset-arm{background:none;color:#eeeeee;border:1px solid #555;border-radius:30px;font:15px var(--text-face);padding:8px 18px}
 .arm-study .rig{display:grid;grid-template-columns:minmax(0,1fr) 215px;align-items:center;gap:5%;margin-bottom:20px}
-.project-post .arm-study svg.robot{background:transparent;filter:none;max-height:580px;width:100%;overflow:hidden}
+.project-post .arm-study svg.robot{background:transparent;filter:none;max-height:660px;width:100%;overflow:hidden}
 .robot .grasp{cursor:grab;touch-action:none;outline:none}
 .robot .grasp:active{cursor:grabbing}
-.robot .grasp:is(:hover,:focus-visible,:active) circle:last-child{stroke:#c6e0ff;stroke-width:3}
+.robot .grasp:is(:hover,:focus-visible,:active) circle:last-child{stroke:#fff;stroke-width:3}
 .arm-study .rig dl{margin:0;padding:0;border:0}
 .arm-study .rig dl div:before{display:none}
 .arm-study .rig dl div{display:block;background:none;border:0;border-top:1px solid #303948;padding:15px 0}
-.arm-study .rig dt{font:14px/1.4 var(--mono);text-transform:uppercase;color:#b9cce1}
+.arm-study .rig dt{font:14px/1.4 var(--mono);text-transform:uppercase;color:#ddd}
 .arm-study .rig dd{font:400 30px/1.2 var(--text-face);font-variant-numeric:tabular-nums;margin:4px 0 0}
-.arm-study .rig dl div:nth-child(3) dd{color:var(--blue)}
+
 @container(max-width:650px){
  .arm-study .rig{display:block}
  .arm-study .rig dl{display:grid;grid-template-columns:1fr 1fr;gap:0 12px}
@@ -83,4 +83,16 @@
  .arm-study .rig dl div:nth-child(3){grid-column:1/-1;display:flex;align-items:center;justify-content:space-between}
  .arm-study .rig dd{font-size:22px}
  .arm-study .rig dt{font-size:13px}
+}
+
+.project-post .arm-study .robot text{fill:#fff;stroke:none;font:24px var(--text-face);text-anchor:middle;dominant-baseline:middle;letter-spacing:0}
+.robot .axis{stroke:#555;stroke-width:1;stroke-dasharray:5 6}
+.robot .witness{stroke:#777;stroke-width:1}
+.arm-study .rig dl{counter-reset:part}
+.arm-study .rig dl div{counter-increment:part;border-color:#383838}
+.arm-study .rig dl div:nth-child(-n+3) dt:before{content:counter(part);display:inline-grid;place-items:center;background:#333;color:#fff;margin-right:8px;border-radius:50%;width:22px;height:22px;font:14px var(--text-face)}
+@container(max-width:650px){
+ .project-post .arm-study .robot text{font-size:31px}
+ .arm-study .rig dt{font:14px var(--text-face);text-transform:none}
+ .arm-study .rig dl div:nth-child(-n+3) dt:before{margin-right:4px;width:18px;height:18px}
 }
