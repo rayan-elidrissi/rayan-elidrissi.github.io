@@ -64,15 +64,6 @@ M834 80h400000v40h-400000z"/></svg></span></span></span><span class="vlist-s">�
 wrist = forward_kinematics(q, length, bend)
 fit length and stiffness on the ten touches</code></pre>
 <p>On the shorter forearm, the narrow gripper stayed at 89% even with both numbers fitted. There the policy itself misses by 4 mm. That is the point where calibration has done its work and new demonstrations are worth collecting.</p>
-<h2>Limitations</h2>
-<ul>
-<li>The arm is in balance at every step. There is no vibration, contact force or friction, and only the elbow bends. A gripper that pushes the part, or play in a joint that depends on direction, would not be captured by two numbers.</li>
-<li>The policy is given the exact position of the part. A camera mounted on the arm would also move after a swap, and its calibration would enter the same error budget.</li>
-<li>Only one parameter changes. A different gripper changes the contacts, which no kinematic model can correct.</li>
-<li>Training from scratch succeeds with 20 to 50 demonstrations because the task is easy. The advantage of reuse should be read at five demonstrations and below.</li>
-</ul>
-<h2>What’s next</h2>
-<p>The next version belongs on hardware, with two forearms and one part. I would log the commanded wrist position, the wrist position measured from outside and the outcome of each grasp. I would fit the length first and add the stiffness only if the error grows with reach. If grasps still fail after that, the remaining gap is dynamics or perception, and new demonstrations start to earn their cost.</p>
 <h2>References</h2>
 <ol class="refs"><li>M. Laskey et al. <a href="https://arxiv.org/abs/1703.09327">DART: Noise Injection for Robust Imitation Learning</a>. CoRL 2017.</li><li>Open X-Embodiment Collaboration. <a href="https://arxiv.org/abs/2310.08864">Open X-Embodiment: Robotic Learning Datasets and RT-X Models</a>. 2023.</li><li>L. Y. Chen et al. <a href="https://arxiv.org/abs/2402.19249">Mirage: Cross-Embodiment Zero-Shot Policy Transfer with Cross-Painting</a>. RSS 2024.</li><li>K. Lynch and F. Park. <a href="http://modernrobotics.org">Modern Robotics: Mechanics, Planning, and Control</a>. Cambridge University Press, 2017.</li></ol>
 <p>Related study · <a href="../vibe/">VIBE and hand identity tracking</a></p></main></article>

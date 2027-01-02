@@ -396,17 +396,6 @@ fit length and stiffness on the ten touches
 
 On the shorter forearm, the narrow gripper stayed at 89% even with both numbers fitted. There the policy itself misses by 4 mm. That is the point where calibration has done its work and new demonstrations are worth collecting.
 
-## Limitations
-
-- The arm is in balance at every step. There is no vibration, contact force or friction, and only the elbow bends. A gripper that pushes the part, or play in a joint that depends on direction, would not be captured by two numbers.
-- The policy is given the exact position of the part. A camera mounted on the arm would also move after a swap, and its calibration would enter the same error budget.
-- Only one parameter changes. A different gripper changes the contacts, which no kinematic model can correct.
-- Training from scratch succeeds with 20 to 50 demonstrations because the task is easy. The advantage of reuse should be read at five demonstrations and below.
-
-## What’s next
-
-The next version belongs on hardware, with two forearms and one part. I would log the commanded wrist position, the wrist position measured from outside and the outcome of each grasp. I would fit the length first and add the stiffness only if the error grows with reach. If grasps still fail after that, the remaining gap is dynamics or perception, and new demonstrations start to earn their cost.
-
 ## References
 
 1. M. Laskey et al. [DART: Noise Injection for Robust Imitation Learning](https://arxiv.org/abs/1703.09327). CoRL 2017.
