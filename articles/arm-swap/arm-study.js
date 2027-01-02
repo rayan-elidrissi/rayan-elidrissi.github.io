@@ -101,67 +101,104 @@
     new ResizeObserver(draw).observe(canvas);
   }
 
-  function field(name,unit,min,max,value,step){
-    return `<div class="adjust"><span>${name}</span><div class="stepper">
-      <button type="button" aria-label="Decrease ${name}">−</button>
-      <label><input type="number" inputmode="decimal" aria-label="${name} (${unit})" min="${min}" max="${max}" step="${step}" value="${value}">${unit}</label>
-      <button type="button" aria-label="Increase ${name}">+</button></div></div>`;
-  }
   function arm(){
-    geometry.innerHTML=header('Wrist displacement',['Reach','Wrist path'])+
-      '<div class="summary"></div><div class="canvas"></div><div class="ranges">'+
-      field('Forearm length','cm',15,45,33,0.1)+field('Elbow flexion','°',0,150,65,1)+'</div>'+
-      '<figcaption>The upper arm stays at 30 cm. Reach is the straight-line distance from shoulder to wrist. Wrist offset is the distance between the two wrist positions at the same angle. At 0° the arm is straight.</figcaption>';
-    const [length,angle]=geometry.querySelectorAll('input'),canvas=geometry.querySelector('.canvas');
-    canvas.before(geometry.querySelector('.ranges'));
-    let path;
-    function paint(){
-      const L=Math.round(+length.dataset.current*10), a=+angle.dataset.current, rad=Math.PI/180;
-      const w=canvas.clientWidth, scale=(Math.min(w,560)-42)/680, h=(path?800:Math.max(230,Math.max(300,L)*Math.sin((a-45)*rad))+Math.max(110,-Math.max(300,L)*Math.sin((a-45)*rad)))*scale+56;
-      const cx=w/2-115*scale,cy=20+(path?350:Math.max(110,-Math.max(300,L)*Math.sin((a-45)*rad)))*scale;
-      const pt=(r,deg)=>[cx+scale*r*Math.cos((deg-45)*rad),cy+scale*r*Math.sin((deg-45)*rad)];
-      const base=pt(-300,0),A=pt(300,a),B=pt(L,a);
-      const reach=r=>fmt(Math.hypot(300+r*Math.cos(a*rad),r*Math.sin(a*rad))/10);
-      let g='';
-      for(let x=cx%64;x<w;x+=64)g+=grid(x,0,x,h);
-      for(let y=cy%64;y<h;y+=64)g+=grid(0,y,w,y);
-      g+=line(...base,cx,cy,'#bac4d1',4);
-      g+=line(cx,cy,...pt(145,0),'#9999aa',1,'3 4');
-      if(a>0)g+='<path d="M'+pt(100,0)+' A'+100*scale+' '+100*scale+' 0 0 1 '+pt(100,a)+'" stroke="#9999aa" fill="none"/>';
-      if(path){
-        for(const [i,r] of [300,L].entries())g+=`<path d="M${pt(r,0)} A${r*scale} ${r*scale} 0 0 1 ${pt(r,150)}" stroke="${colors[i]}" fill="none" stroke-width="2"/>`;
-      }else{
-        [A,B].forEach((p,i)=>g+=line(...base,...p,colors[i],1.4,'5 4'));
-      }
-      g+=line(cx,cy,...A,colors[0],7)+line(cx,cy,...B,colors[1],3,'6 4');
-      for(const p of [base,[cx,cy]])g+=dot(...p,7,'#ededfa')+dot(...p,3,'#292935');
-      g+=dot(...A,7,colors[0])+dot(...A,5,'#141416')+dot(...B,4,colors[1]);
-      g+=text(base[0]-10,base[1]+24,'Shoulder','start')+text(cx-12,cy-12,'Elbow','end');
-      canvas.innerHTML=svg(w,h,path?'Wrist paths over 150 degrees of flexion':'Dashed lines show shoulder-to-wrist reach',g);
-      geometry.querySelector('.summary').innerHTML=[['Original reach',reach(300)+' cm'],['New reach',reach(L)+' cm'],['Wrist offset',Math.abs(L-300)+' mm']].map(([n,v],i)=>'<div>'+(i===2?'<span>'+n+'</span>':swatch(i,n))+'<b>'+v+'</b></div>').join('');
+    const grad=(name,colors,dir='x2="0" y2="1"')=>
+      '<linearGradient id="'+name+'" '+dir+'>'+colors.map((c,i)=>'<stop offset="'+i/(colors.length-1)+'" stop-color="'+c+'"/>').join('')+'</linearGradient>';
+    const defs=`<defs>
+      ${grad('shell',['#717d8c','#ecf1f4','#fff','#d8dfe6','#b8c3ce','#74808e','#384452'])}
+      ${grad('steel',['#36404b','#a5b4c3','#fff','#677482','#26303d','#0e141a','#434e5c'])}
+      ${grad('graphite',['#171d26','#4e5965','#252e39','#10151e','#06090f','#333c48'])}
+      ${grad('rim',['#f1f6ff','#828e9a','#343e4b','#111822'],'x2=".55" y2="1"')}
+      ${grad('upright',['#455263','#d4dbe2','#f9fbff','#929eab','#404b59'],'x2="1" y2="0"')}
+      <pattern id="peg" width="26" height="26" patternUnits="userSpaceOnUse"><circle cx="1.5" cy="1.5" r="1.3" fill="#374351"/></pattern>
+      <g id="servo">
+        <circle r="57" fill="url(#rim)" stroke="#0a1017" stroke-width="3"/>
+        <circle r="52" fill="url(#shell)"/><circle r="44" fill="#111720"/>
+        <circle r="40" fill="url(#rim)"/><circle r="37" fill="url(#graphite)"/>
+        ${Array.from({length:8},(_,i)=>`<g transform="rotate(${i*45}) translate(0 30)"><circle r="3.7" fill="#090e14" stroke="#748090"/><path d="M-1.8 0H1.8" stroke="#7a8594"/></g>`).join('')}
+        <circle r="21" fill="url(#steel)"/><circle r="18" fill="#1a222c"/>
+        <circle r="12" fill="none" stroke="#89baff" stroke-width="3" stroke-dasharray="52 24"/>
+      </g>
+      <g id="jaw"><path d="M-43 65H-19V85L-26 90V114H-36V91L-43 84Z" fill="url(#upright)" stroke="#111722" stroke-width="2"/><rect x="-27" y="94" width="6" height="22" rx="2" fill="#758494"/><circle cx="-31" cy="77" r="4" fill="#1a2129"/></g>
+    </defs>`;
+    const housing=(x,y,w,h,fill,rx=3)=>`<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${rx}" fill="url(#${fill})"/>`;
+    const link=(l)=>`
+      <path d="M4 -30 Q15 -72 68 -49 T${l-8} -35" fill="none" stroke="#111a23" stroke-width="13"/>
+      <path d="M4 -33 Q15 -75 68 -52 T${l-8} -38" fill="none" stroke="#596472" stroke-width="3"/>
+      ${housing(0,-23,l,46,'steel',12)}
+      ${housing(0,-34,l*.58,68,'shell',13)}
+      ${housing(l*.58-12,-35,14,70,'graphite')}
+      ${housing(l*.58+4,-26,l*.42-4,52,'shell',8)}
+      ${housing(l-45,-30,22,60,'graphite')}
+      ${l>210?housing(65,-10,45,16,'graphite',7)+'<rect x="72" y="-4" width="22" height="4" fill="#99c7ff"/>':''}`;
+    const metric=(name,id)=>'<div><dt>'+name+'</dt><dd id="'+id+'"></dd></div>';
+    geometry.innerHTML=`<header>Grab the wrist<button type="button" class="reset-arm">Reset</button></header>
+      <p id="drag-tip">Drag the blue joint to change forearm length and elbow flexion.</p>
+      <div class="rig"><svg class="robot" viewBox="0 -30 885 1006" aria-label="Interactive two-link robot arm">
+        ${defs}<rect width="100%" height="100%" fill="url(#peg)"/>
+        ${[150,300,450].map(r=>`<path d="M${330+r/Math.SQRT2} ${365-r/Math.SQRT2} A${r} ${r} 0 0 1 ${330+r*Math.cos(105*Math.PI/180)} ${365+r*Math.sin(105*Math.PI/180)}" fill="none" stroke="#445975" stroke-width="2" stroke-dasharray="6 9"/>`).join('')}
+        <g transform="translate(117.868 577.132)">
+          <ellipse cy="148" rx="108" ry="16" fill="#010409"/>
+          ${housing(-96,120,192,26,'graphite')}${housing(-85,111,170,13,'steel')}
+          ${housing(-65,66,130,49,'upright',8)}${housing(-69,55,138,16,'graphite')}
+          ${housing(-54,-7,108,65,'upright')}
+          <g transform="rotate(-45)">${link(300)}</g><use href="#servo"/>
+        </g>
+        <path class="reach-line" stroke="#a5caff" stroke-dasharray="7 8" stroke-width="2"/>
+        <g class="forearm"></g><use href="#servo" transform="translate(330 365) scale(.91)"/>
+        <g class="grasp" tabindex="0" role="button" aria-label="Wrist. Left and right change length. Up and down change angle. Home resets." aria-describedby="drag-tip">
+          ${housing(-24,0,48,62,'upright')}${housing(-44,40,88,30,'graphite',6)}
+          ${housing(-38,54,76,6,'steel')}<use href="#jaw"/><use href="#jaw" transform="scale(-1 1)"/>
+          <circle r="58" fill="#8fbfff" fill-opacity=".12" stroke="#8fbfff" stroke-width="2"/>
+          <use href="#servo" transform="scale(.67)"/>
+          <circle r="22" fill="#a3cbff" stroke="#122434" stroke-width="4"/>
+          <path d="M-10 0H10M0 -10V10" stroke="#193755" stroke-width="3"/>
+          <circle r="73" fill="transparent"/>
+        </g>
+      </svg>
+      <dl aria-live="polite">${metric('Forearm length','arm-length')}${metric('Elbow flexion','arm-angle')}${metric('Wrist offset','arm-offset')}${metric('Original reach','arm-before')}${metric('New reach','arm-after')}</dl></div>
+      <figcaption>Both links start at 30 cm. The dashed line measures shoulder-to-wrist reach. Offset compares wrist positions at the same angle. The illustrated gripper stays vertical.</figcaption>`;
+    const q=s=>geometry.querySelector(s), wrist=q('.grasp'), scene=q('.robot');
+    let length=330,angle=65,drag=null;
+    function paint(l,a){
+      length=Math.min(450,Math.max(150,Math.round(l)));
+      angle=Math.min(150,Math.max(0,Math.round(a)));
+      const theta=(angle-45)*Math.PI/180,x=330+length*Math.cos(theta),y=365+length*Math.sin(theta);
+      q('.forearm').setAttribute('transform','translate(330 365) rotate('+(angle-45)+')');
+      q('.forearm').innerHTML=link(length);
+      wrist.setAttribute('transform','translate('+x+' '+y+')');
+      q('.reach-line').setAttribute('d','M117.868 577.132L'+x+' '+y);
+      const reach=r=>fmt(Math.sqrt(90000+r*r+600*r*Math.cos(angle*Math.PI/180))/10)+' cm';
+      for(const [name,v] of Object.entries({length:length/10+' cm',angle:angle+'°',offset:Math.abs(length-300)+' mm',before:reach(300),after:reach(length)}))q('#arm-'+name).textContent=v;
     }
-    for(const el of [length,angle]){
-      const [minus,plus]=el.closest('.stepper').querySelectorAll('button');
-      function update(value){
-        const v=Math.max(+el.min,Math.min(+el.max,fmt(Math.round(value/el.step)*el.step)));
-        el.dataset.current=v;
-        minus.disabled=v===+el.min; plus.disabled=v===+el.max;
-      }
-      function commit(value){
-        update(value);
-        el.value=el.dataset.current;
-        paint();
-      }
-      update(+el.value);
-      el.oninput=()=>{if(el.value && el.validity.valid){update(+el.value);paint()}};
-      el.onblur=()=>commit(el.value===''?+el.dataset.current:+el.value);
-      el.onkeydown=e=>{if(e.key==='Enter')el.blur()};
-      minus.onclick=()=>commit(+el.dataset.current-Number(el.step));
-      plus.onclick=()=>commit(+el.dataset.current+Number(el.step));
-    }
-    bind(geometry,i=>{path=i;paint()});
-    new ResizeObserver(paint).observe(canvas);
+    const point=e=>new DOMPoint(e.clientX,e.clientY).matrixTransform(scene.getScreenCTM().inverse());
+    wrist.onpointerdown=e=>{
+      if(drag||e.button!==0)return;
+      const p=point(e),m=wrist.transform.baseVal[0].matrix;
+      drag={id:e.pointerId,x:p.x-m.e,y:p.y-m.f};
+      wrist.setPointerCapture(e.pointerId);
+    };
+    wrist.onpointermove=e=>{
+      if(drag?.id!==e.pointerId)return;
+      const p=point(e),x=p.x-drag.x-330,y=p.y-drag.y-365;
+      let a=Math.atan2(y,x)*180/Math.PI+45;
+      if(a < -105)a+=360;
+      paint(Math.hypot(x,y),a);
+    };
+    wrist.onlostpointercapture=()=>{drag=null};
+    const reset=()=>paint(330,65);
+    q('.reset-arm').onclick=reset;
+    wrist.onkeydown=e=>{
+      const keys={ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,-1],ArrowDown:[0,1]};
+      if(['Home','Enter',' '].includes(e.key)){e.preventDefault();reset()}
+      if(!keys[e.key])return;
+      e.preventDefault();
+      const [dl,da]=keys[e.key],step=e.shiftKey?10:1;
+      paint(length+dl*step,angle+da*step);
+    };
+    reset();
   }
+
   arm();
   if(window.LAB?.arm_swap){chart(results,false);chart(document.querySelector('[data-results="arm_swap-bend"]'),true)}
 })();
