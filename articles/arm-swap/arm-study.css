@@ -102,3 +102,8 @@
 .arm-study .rig .target-dot:is(:hover,:active) circle:last-child{stroke:currentColor;fill:#8fe0bf14}
 @container(max-width:760px){.arm-study .comparison .explanation{min-height:0}.arm-study[data-key] header>button{margin-left:auto}}
 @container(max-width:760px){.arm-study[data-key] header{display:grid;grid-template-columns:1fr auto;gap:14px}.arm-study .grasp circle:last-child{r:44px}.arm-study #drag-tip .green:before{content:"";display:block}}
+.robot .annotations{pointer-events:none;color:white}
+.robot .annotations path{stroke:currentColor;stroke-width:1;fill:none;opacity:.75}
+.project-post .arm-study .robot .annotations text{font:500 16px var(--text-face);stroke:#101011;stroke-width:5px;paint-order:stroke;fill:currentColor}
+.arm-study .comparison .calibrate:disabled{opacity:.6;cursor:default}
+@container(max-width:760px){.project-post .arm-study .robot .annotations text{font-size:24px}}
