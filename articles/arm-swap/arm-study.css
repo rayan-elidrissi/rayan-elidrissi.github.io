@@ -82,3 +82,9 @@
 .plan .goal:active{cursor:grabbing}
 .plan .tip{pointer-events:none}
 .plan .goal:is(:hover,:focus-visible) circle:last-child{fill:#8fe0bf12;stroke:#8fe0bf66}
+.plan .resize{cursor:ew-resize;touch-action:none;user-select:none;outline:none}
+.plan .resize:active{cursor:grabbing}
+.project-post .arm-study svg.plan .resize text,.arm-study .resize-key{fill:#a4caff;color:#a4caff}
+.arm-study .target-key{color:#8fe0bf}
+.plan .resize:is(:hover,:focus-visible) circle:last-child{fill:#a4caff10;stroke:#a4caff66}
+.project-post .arm-study .answer button:disabled{opacity:.75}

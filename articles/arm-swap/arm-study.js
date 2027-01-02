@@ -103,26 +103,40 @@
 
   function arm(){
     // SO-101 follower, new calibration. All coordinates below are millimetres.
-    const rad=Math.PI/180, A=Math.hypot(28,112.57), B=Math.hypot(134.9,5.2);
-    const a0=Math.atan2(-112.57,28), b0=Math.atan2(-5.2,134.9);
+    const rad=Math.PI/180, A=Math.hypot(28,112.57);
+    const a0=Math.atan2(-112.57,28);
     const clamp=(v,min,max)=>Math.max(min,Math.min(max,v));
     const image=(i,x,y,w,h)=>`<image href="assets/so101/${i}.png" x="${x}" y="${y}" width="${w}" height="${h}"/>`;
-    const actual=160, old=135, phi=44*rad;
+    let actual=160;
+    const old=135, phi=44*rad;
     let X=184,Y=-88;
     const tx=145*Math.cos(phi)+8*Math.sin(phi),ty=145*Math.sin(phi)-8*Math.cos(phi);
-    geometry.innerHTML=`<header>Can the longer arm hit the target?</header>
-      <p>The forearm is now 160 mm long. Drag the green ring to try different targets before and after calibration.</p>
+    geometry.innerHTML=`<header>Can the arm hit the target?</header>
+      <p>Drag the <span class="resize-key">blue point</span> to change the forearm length. Move the <span class="target-key">green ring</span> to aim.</p>
       <div class="demo">
-        <svg class="plan" viewBox="-110 -168 536 320" role="group" aria-label="The white dot is the gripper. The green ring is the target.">
+        <svg class="plan" viewBox="-110 -201 568 365" role="group" aria-label="The white dot is the gripper. The green ring is the target.">
           <path d="M-105 119H393" stroke="#444" stroke-width=".5"/>
           ${image(0,-103,-13,126,134)}
           <g class="upper">${image(1,-15,-133,56,147)}</g>
-          <g class="forearm"><g transform="scale(${actual/B} 1) rotate(${-b0/rad})">${image(2,-15,-24,163,41)}</g></g>
+          <defs>
+            <clipPath id="elbow-side"><rect x="-16" y="-25" width="76" height="44"/></clipPath>
+            <clipPath id="wrist-side"><rect x="58" y="-25" width="130" height="44"/></clipPath>
+          </defs>
+          <g class="forearm">
+            <g clip-path="url(#elbow-side)">${image(2,-15,-24,163,41)}</g>
+            <g clip-path="url(#wrist-side)"><g class="distal">${image(2,-15,-24,163,41)}</g></g>
+          </g>
           <g class="tool">${image(3,-14,-59,182,97)}</g>
+          <g class="resize" tabindex="0" role="slider" aria-label="Forearm length in millimetres" aria-valuemin="110" aria-valuemax="170">
+            <text y="-43"></text><path d="M0 -32V-15" stroke="#a4caff"/>
+            <g class="direction"><path d="M-16 0H-30l6 -5m-6 5 6 5M16 0H30l-6 -5m6 5 -6 5" stroke="#a4caff" stroke-width="2" fill="none"/></g>
+            <circle r="13" fill="#122338" stroke="#a4caff"/><circle r="6" fill="#a4caff"/>
+            <circle r="43" fill="transparent"/>
+          </g>
           <g class="goal" tabindex="0" role="group" aria-label="Move the target with the arrow keys. Home resets its position." transform="translate(${X+tx} ${Y+ty})">
             <path d="M0 13V62" stroke="#8fe0bf" stroke-width="1.3"/>
             <circle r="12" stroke="#8fe0bf" stroke-width="2.8" fill="#0a251b"/>
-            <text y="87">Drag me</text><circle r="42" fill="transparent"/>
+            <text y="87">Target</text><circle r="42" fill="transparent"/>
           </g>
           <circle class="tip" r="6" stroke="#111" stroke-width="1" fill="#fff"/>
         </svg>
@@ -131,27 +145,36 @@
           <button type="button"></button>
         </div>
       </div>
-      <figcaption>Illustration based on the <a href="https://github.com/TheRobotStudio/SO-ARM100/tree/main/Simulation/SO101">SO-101</a> with a hypothetical longer forearm. The experiment above uses a different simulated arm. <a href="assets/so101/LICENSE.txt">License</a></figcaption>`;
+      <figcaption>Illustration based on the <a href="https://github.com/TheRobotStudio/SO-ARM100/tree/main/Simulation/SO101">SO-101</a> with a hypothetical adjustable forearm. The experiment above uses a different simulated arm. <a href="assets/so101/LICENSE.txt">License</a></figcaption>`;
     const q=s=>geometry.querySelector(s);
     const place=(el,x,y,t)=>q(el).setAttribute('transform',`translate(${x} ${y}) rotate(${t/rad})`);
-    // The physical length stays fixed. Only the length used to solve for joint angles changes.
+    let axis,error;
     function draw(model){
       const bend=Math.acos(clamp((X*X+Y*Y-A*A-model*model)/(2*A*model),-1,1));
       const a=Math.atan2(Y,X)-Math.atan2(model*Math.sin(bend),A+model*Math.cos(bend));
       const f=a+bend,ex=A*Math.cos(a),ey=A*Math.sin(a);
       const x=ex+actual*Math.cos(f),y=ey+actual*Math.sin(f);
       place('.upper',0,0,a-a0);
-      place('.forearm',ex,ey,f);
+      // Keep both mounts rigid. Slide the wrist-end drawing over the plain shaft.
+      const longitudinal=Math.sqrt(actual*actual-5.2*5.2);
+      place('.forearm',ex,ey,f+Math.atan2(5.2,longitudinal));
+      place('.distal',longitudinal-134.9,0,0);
+      place('.resize',x,y,0);
+      place('.direction',0,0,f);
+      axis=f;
+      error=Math.hypot(x-X,y-Y);
+      q('.resize text').textContent=actual+' mm';
+      q('.resize').setAttribute('aria-valuenow',actual);
       place('.tool',x,y,phi);
       place('.tip',x+tx,y+ty,0);
     }
-    let corrected=false,model=old,frame;
+    let model=old,previous=old,frame;
     const goal=q('.goal'),plan=q('.plan');
     function move(x,y){
       X=clamp(x,112,218);
       Y=clamp(y,-119,-56);
       place('.goal',X+tx,Y+ty,0);
-      draw(model);
+      draw(model);explain();
     }
     const point=e=>new DOMPoint(e.clientX,e.clientY).matrixTransform(plan.getScreenCTM().inverse());
     let drag;
@@ -175,20 +198,51 @@
       const step=e.shiftKey?10:2;
       move(X+step*delta[0],Y+step*delta[1]);
     };
+    const handle=q('.resize');
+    function resize(value){
+      cancelAnimationFrame(frame);
+      actual=clamp(Math.round(value),110,170);
+      draw(model);explain();
+    }
+    handle.onpointerdown=e=>{
+      if(drag||e.button!==0)return;
+      const p=point(e);
+      drag={id:e.pointerId,x:p.x,y:p.y,start:actual,axis};
+      handle.setPointerCapture(e.pointerId);
+    };
+    handle.onpointermove=e=>{
+      if(e.pointerId!==drag?.id)return;
+      const p=point(e);
+      resize(drag.start+(p.x-drag.x)*Math.cos(drag.axis)+(p.y-drag.y)*Math.sin(drag.axis));
+    };
+    handle.onlostpointercapture=()=>{drag=null};
+    handle.onkeydown=e=>{
+      const step={ArrowLeft:-1,ArrowDown:-1,ArrowRight:1,ArrowUp:1}[e.key];
+      if(step||['Home','End'].includes(e.key)){
+        e.preventDefault();
+        resize(step?actual+step*(e.shiftKey?10:1):e.key==='Home'?110:170);
+      }
+    };
     function explain(){
-      q('.answer strong').textContent=corrected?'On target':'25 mm too far';
-      q('.answer p').textContent=corrected?'The robot now uses 160 mm. The white dot lands inside the green ring.':'The robot still assumes 135 mm. Its gripper (white dot) misses every target by 25 mm.';
-      q('button').textContent=corrected?'Show the miss again':'Tell the robot it’s 160 mm';
-      geometry.classList.toggle('corrected',corrected);
+      const hit=error<.05, matched=model===actual;
+      const outside=Math.hypot(X,Y)>A+actual+.05;
+      q('.answer strong').textContent=hit?'On target':fmt(error)+' mm off target';
+      q('.answer p').textContent=outside?'Out of reach. Move the green ring closer or extend the arm.':
+        matched?'The robot uses the correct length. The white dot follows the target.':
+        'The robot assumes '+fmt(model)+' mm. The forearm is '+actual+' mm long.';
+      q('button').textContent=matched?(previous===actual?'Calibrated':'Use '+fmt(previous)+' mm again'):'Calibrate to '+actual+' mm';
+      q('button').disabled=matched&&previous===actual;
+      geometry.classList.toggle('corrected',hit);
     }
     q('button').onclick=()=>{
-      corrected=!corrected;
       cancelAnimationFrame(frame);
-      const from=model,to=corrected?actual:old,start=performance.now();
+      const from=model,to=model===actual?previous:actual,start=performance.now();
+      previous=from;
+      q('button').disabled=true;
       const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
       function tick(now){
-        const t=reduced?1:clamp((now-start)/850,0,1);
-        model=from+(to-from)*t*t*(3-2*t);
+        const t=reduced?1:clamp((now-start)/650,0,1);
+        model=t===1?to:from+(to-from)*t*t*(3-2*t);
         draw(model);
         if(t<1)frame=requestAnimationFrame(tick);
         else explain();
