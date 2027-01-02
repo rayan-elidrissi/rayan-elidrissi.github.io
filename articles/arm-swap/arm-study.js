@@ -107,133 +107,66 @@
     const a0=Math.atan2(-112.57,28), b0=Math.atan2(-5.2,134.9);
     const clamp=(v,min,max)=>Math.max(min,Math.min(max,v));
     const image=(i,x,y,w,h)=>`<image href="assets/so101/${i}.png" x="${x}" y="${y}" width="${w}" height="${h}"/>`;
-    const metric=(name,id)=>'<div><dt>'+name+'</dt><dd id="'+id+'"></dd></div>';
-    geometry.innerHTML=`<header>Why does the gripper miss?<button type="button" class="reset-arm">Reset</button></header>
-      <p id="drag-tip"></p>
-      <div class="rig"><svg class="robot" viewBox="-116 -260 590 426" aria-label="SO-101 follower, side elevation">
-        <defs><marker id="tip" viewBox="0 0 10 8" refX="10" refY="4" markerWidth="5" markerHeight="4" orient="auto-start-reverse" markerUnits="userSpaceOnUse">
-        <path d="M0 0L10 4L0 8Z" fill="#eee"/></marker></defs>
-        <path d="M-110 119H420" stroke="#555" stroke-width=".5"/>
-        ${image(0,-103,-13,126,134)}
-        <g class="upper">${image(1,-15,-133,56,147)}</g>
-        <g class="forearm"><g class="modified">${image(2,-15,-24,163,41)}</g></g>
-        <g class="tool">${image(3,-14,-59,182,97)}</g>
-
-        <path class="miss" stroke="white" stroke-width="1.8" stroke-dasharray="3 2"/>
-        <circle class="tip-dot" r="4" fill="white"/>
-        <g class="grasp length-dot blue" tabindex="0" role="slider" aria-label="Forearm length in millimetres" aria-valuemin="100" aria-valuemax="170">
-          <circle r="14" fill="currentColor" fill-opacity=".18" stroke="currentColor"/><circle r="6" fill="currentColor"/>
-          <path d="M-19 0h-9l5 -4m-5 4 5 4M19 0h9l-5 -4m5 4 -5 4" stroke="currentColor" stroke-width="1.6" fill="none"/>
-          <circle r="34" fill="transparent"/>
-        </g>
-        <g class="grasp target-dot green" tabindex="0" role="group" aria-label="Gripper target. Use arrow keys to move.">
-          <circle r="12" fill="currentColor" fill-opacity=".12" stroke="currentColor" stroke-width="2"/>
-          <path d="M-19 0h11M8 0h11M0 -19v11M0 8v11" stroke="currentColor" stroke-width="2"/>
-          <circle r="3" fill="currentColor"/><circle r="34" fill="transparent"/>
-        </g>
-        <g class="annotations" aria-hidden="true">
-          <g class="size-label blue"><path d="M0 -17V-46"/><text y="-59"></text></g>
-          <g class="goal-label green"><path/><text/></g>
-          <g class="actual-label"><path/><text/></g>
-        </g>
-      </svg>
-      <div class="comparison"><dl aria-live="polite">${metric('Actual length','arm-length')}${metric('Controller length','arm-model')}${metric('Distance to target','arm-error')}</dl>
-      <button type="button" class="calibrate">Recalibrate</button><p class="explanation"></p></div></div>
-      <figcaption>Drag the blue point to resize the forearm or the green cross to move the target. <br>Adapted from the <a href="https://github.com/TheRobotStudio/SO-ARM100/tree/main/Simulation/SO101">SO-101</a>. The adjustable link is hypothetical. The simulations above use a different arm. <a href="https://cad.onshape.com/documents/7715cc284bb430fe6dab4ffd/w/4fd0791b683777b02f8d975a/e/826c553ede3b7592eb9ca800">CAD</a> · <a href="assets/so101/LICENSE.txt">License</a></figcaption>`;
-    const q=s=>geometry.querySelector(s),scene=q('.robot');
-    // Fixed tool orientation and a reference point between the jaws.
-    const phi=44*rad, tx=145*Math.cos(phi)+8*Math.sin(phi), ty=145*Math.sin(phi)-8*Math.cos(phi);
-    let length,model,previous,X,Y,drag=null,pose;
-    const position=(el,x,y,t=0)=>q(el).setAttribute('transform',`translate(${x} ${y}) rotate(${t/rad})`);
-    function solve(l){
-      const b=Math.acos(clamp((X*X+Y*Y-A*A-l*l)/(2*A*l),-1,1));
-      const a=Math.atan2(Y,X)-Math.atan2(l*Math.sin(b),A+l*Math.cos(b));
-      const f=a+b;
-      return {a,f,ex:A*Math.cos(a),ey:A*Math.sin(a),dx:Math.cos(f),dy:Math.sin(f)};
+    const actual=160, old=135, X=184,Y=-88, phi=44*rad;
+    const tx=145*Math.cos(phi)+8*Math.sin(phi),ty=145*Math.sin(phi)-8*Math.cos(phi);
+    geometry.innerHTML=`<header>Same target, longer arm</header>
+      <p>We replaced a 135 mm forearm with a 160 mm one. What happens if the robot keeps using the old length?</p>
+      <div class="demo">
+        <svg class="plan" viewBox="-108 -164 515 300" role="img" aria-label="The white dot is the gripper. The green ring is the target.">
+          <path d="M-105 119H393" stroke="#444" stroke-width=".5"/>
+          ${image(0,-103,-13,126,134)}
+          <g class="upper">${image(1,-15,-133,56,147)}</g>
+          <g class="forearm"><g transform="scale(${actual/B} 1) rotate(${-b0/rad})">${image(2,-15,-24,163,41)}</g></g>
+          <g class="tool">${image(3,-14,-59,182,97)}</g>
+          <g transform="translate(${X+tx} ${Y+ty})">
+            <path d="M0 13V62" stroke="#8fe0bf" stroke-width="1.3"/>
+            <circle r="12" stroke="#8fe0bf" stroke-width="2.8" fill="#0a251b"/>
+            <text y="87">Target</text>
+          </g>
+          <circle class="tip" r="6" stroke="#111" stroke-width="1" fill="#fff"/>
+        </svg>
+        <div class="answer">
+          <div aria-live="polite"><strong></strong><p></p></div>
+          <button type="button"></button>
+        </div>
+      </div>
+      <figcaption>Illustration based on the <a href="https://github.com/TheRobotStudio/SO-ARM100/tree/main/Simulation/SO101">SO-101</a> with a hypothetical longer forearm. The experiment above uses a different simulated arm. <a href="assets/so101/LICENSE.txt">License</a></figcaption>`;
+    const q=s=>geometry.querySelector(s);
+    const place=(el,x,y,t)=>q(el).setAttribute('transform',`translate(${x} ${y}) rotate(${t/rad})`);
+    // The physical length stays fixed. Only the length used to solve for joint angles changes.
+    function draw(model){
+      const bend=Math.acos(clamp((X*X+Y*Y-A*A-model*model)/(2*A*model),-1,1));
+      const a=Math.atan2(Y,X)-Math.atan2(model*Math.sin(bend),A+model*Math.cos(bend));
+      const f=a+bend,ex=A*Math.cos(a),ey=A*Math.sin(a);
+      const x=ex+actual*Math.cos(f),y=ey+actual*Math.sin(f);
+      place('.upper',0,0,a-a0);
+      place('.forearm',ex,ey,f);
+      place('.tool',x,y,phi);
+      place('.tip',x+tx,y+ty,0);
     }
-    function paint(){
-      pose=solve(model);
-      const {a,f,ex,ey,dx,dy}=pose;
-      const x=ex+length*dx,y=ey+length*dy;
-      position('.upper',0,0,a-a0);
-      position('.forearm',ex,ey,f);
-      q('.modified').setAttribute('transform',`scale(${length/B} 1) rotate(${-b0/rad})`);
-      position('.tool',x,y,phi);
-      position('.length-dot',x,y);
-      position('.target-dot',X+tx,Y+ty);
-      position('.tip-dot',x+tx,y+ty);
-      const ref=solve(previous);
-      const before=Math.hypot(ref.ex+length*ref.dx-X,ref.ey+length*ref.dy-Y);
-      const label=(sel,px,py,dx,dy,name)=>{
-        position(sel,px,py);
-        q(sel+' path').setAttribute('d',`M0 0l${dx} ${dy}`);
-        const t=q(sel+' text');
-        t.setAttribute('x',dx);t.setAttribute('y',dy+Math.sign(dy)*14);t.textContent=name;
-      };
-      position('.size-label',x,y);
-      q('.size-label text').textContent='Resize';
-      const hit=Math.hypot(x-X,y-Y)<.05;
-      const side=x>=X?1:-1;
-      label('.goal-label',X+tx,Y+ty,-side*53,54,hit?'On target':'Target');
-      label('.actual-label',x+tx,y+ty,Math.min(side*42,415-x-tx),-54,'Gripper');
-      q('.actual-label').style.display=hit?'none':'';
-      q('.miss').setAttribute('d',`M${x+tx} ${y+ty} L${X+tx} ${Y+ty}`);
-      const error=Math.hypot(x-X,y-Y);
-      const calibrated=Math.abs(length-model)<.001;
-      q('#arm-length').textContent=length.toFixed(1)+' mm';
-      q('#arm-model').textContent=model.toFixed(1)+' mm';
-      q('#arm-error').textContent=error.toFixed(1)+' mm';
-      q('#arm-error').style.color=error<.05?'#8fe0bf':'#fff';
-      const original=calibrated && Math.abs(model-previous)<.001;
-      q('#drag-tip').textContent=calibrated?
-        'The controller now uses the actual forearm length.':
-        'The forearm is '+fmt(Math.abs(length-model))+' mm '+(length>model?'longer':'shorter')+' than the controller assumes.';
-      q('.calibrate').textContent=original?'Calibrated':calibrated?'Undo calibration':'Recalibrate to '+fmt(length)+' mm';
-      q('.calibrate').disabled=original;
-      q('.explanation').textContent=original?'Drag the blue point to try a longer arm.':calibrated?
-        'Miss before calibration: '+fmt(before)+' mm. '+(hit?'The gripper now hits the target.':'The target is out of reach. Move it closer.'):
-        'Recalibration updates the length the controller uses to aim.';
-      q('.length-dot').setAttribute('aria-valuenow',length.toFixed(1));
+    let corrected=false,model=old,frame;
+    function explain(){
+      q('.answer strong').textContent=corrected?'On target':'25 mm too far';
+      q('.answer p').textContent=corrected?'The robot now uses 160 mm. The white dot lands inside the green ring.':'The white dot is the gripper. It overshoots the green ring.';
+      q('button').textContent=corrected?'Show the miss again':'Tell the robot it’s 160 mm';
+      geometry.classList.toggle('corrected',corrected);
     }
-    function target(x,y){
-      const r=clamp(Math.hypot(x,y),150,248), t=clamp(Math.atan2(y,x),-42*rad,-21*rad);
-      X=r*Math.cos(t);Y=r*Math.sin(t);
-    }
-    const resize=v=>{length=Math.abs(v-B)<.5?B:clamp(Math.round(v),100,170)};
-    const point=e=>new DOMPoint(e.clientX,e.clientY).matrixTransform(scene.getScreenCTM().inverse());
-    const reset=()=>{previous=B;model=B;length=160;target(184,-88);paint()};
-    q('.reset-arm').onclick=reset;
-    q('.calibrate').onclick=()=>{if(model===length)model=previous;else{previous=model;model=length}paint()};
-    for(const el of geometry.querySelectorAll('.grasp')){
-      const sizing=el.matches('.length-dot');
-      el.onpointerdown=e=>{
-        if(drag||e.button!==0)return;
-        const p=point(e);
-        drag={id:e.pointerId,x:p.x,y:p.y,X,Y,length};
-        el.setPointerCapture(e.pointerId);
-      };
-      el.onpointermove=e=>{
-        if(drag?.id!==e.pointerId)return;
-        const p=point(e),u=p.x-drag.x,v=p.y-drag.y;
-        if(sizing)resize(drag.length+u*pose.dx+v*pose.dy);
-        else target(drag.X+u,drag.Y+v);
-        paint();
-      };
-      el.onlostpointercapture=()=>{drag=null};
-      el.onkeydown=e=>{
-        const keys={ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,-1],ArrowDown:[0,1]};
-        if(e.key==='Home'){e.preventDefault();reset()}
-        if(!keys[e.key])return;
-        e.preventDefault();
-        const [dx,dy]=keys[e.key],step=e.shiftKey?10:1;
-        if(sizing)resize(length+(dx-dy)*step);
-        else target(X+dx*step,Y+dy*step);
-        paint();
-      };
-    }
-    reset();
+    q('button').onclick=()=>{
+      corrected=!corrected;
+      cancelAnimationFrame(frame);
+      const from=model,to=corrected?actual:old,start=performance.now();
+      const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
+      function tick(now){
+        const t=reduced?1:clamp((now-start)/850,0,1);
+        model=from+(to-from)*t*t*(3-2*t);
+        draw(model);
+        if(t<1)frame=requestAnimationFrame(tick);
+        else explain();
+      }
+      tick(start);
+    };
+    draw(model);explain();
   }
-
   arm();
   if(window.LAB?.arm_swap){chart(results,false);chart(document.querySelector('[data-results="arm_swap-bend"]'),true)}
 })();
