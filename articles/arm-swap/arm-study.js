@@ -102,102 +102,75 @@
   }
 
   function arm(){
-    const defs=`<defs>
-      <marker id="tip" viewBox="0 0 10 8" refX="10" refY="4" markerWidth="10" markerHeight="8" orient="auto-start-reverse" markerUnits="userSpaceOnUse">
-        <path d="M0 0L10 4L0 8Z" fill="white" stroke="none"/>
-      </marker>
-      <g id="servo">
-        <circle r="56" fill="#161616"/>
-        ${[45,27,18].map(r=>`<circle r="${r}"/>`).join('')}
-        ${Array.from({length:6},(_,i)=>`<g transform="rotate(${i*60}) translate(0 36)"><circle r="2.8"/><path d="M-1.5 0H1.5"/></g>`).join('')}
-        <path class="axis" d="M-65 0H65M0 -65V65"/>
-      </g>
-      <g id="jaw"><path d="M-43 65H-19V85L-26 90V114H-36V91L-43 84Z" fill="#161616"/>
-        <path d="M-39 68V82L-32 90V110H-27M-26 95H-21V114H-26"/>
-        <circle cx="-31" cy="77" r="4"/></g>
-    </defs>`;
-    const housing=(x,y,w,h,rx=3)=>`<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${rx}" fill="#171717"/>`;
-    function link(l){
-      const end=l-34;
-      return `<path d="M15 -39 Q44 -68 88 -49 T${end} -36 M15 -45 Q44 -74 88 -55 T${end} -42"/>
-        ${housing(0,-25,l,50,10)}
-        ${housing(0,-34,l*.58,68,10)}
-        ${housing(l*.58-14,-35,14,70)}
-        ${housing(end-14,-29,22,58)}
-        <path d="M42 -28H${l*.58-14}M42 28H${l*.58-14}M${l*.58} -20H${end-14}M${l*.58} 20H${end-14}"/>
-        <path class="axis" d="M0 0H${l}"/>
-        ${l>200?housing(64,-9,36,18,6)+'<path d="M70 0H94"/><circle cx="108" cy="20" r="2"/><circle cx="108" cy="-20" r="2"/>':''}`;
-    }
-    function dimension(l,rotation){
-      const flip=rotation>90?180:0;
-      return `<path class="witness" d="M0 -62V-112M${l} -48V-112"/>
-        <path d="M0 -100H${l}" marker-start="url(#tip)" marker-end="url(#tip)"/>
-        <text transform="translate(${l/2} -127) rotate(${flip})">${l/10} cm</text>`;
-    }
+    // SO-101 follower, new calibration. All coordinates below are millimetres.
+    const rad=Math.PI/180, A=Math.hypot(28,112.57), B=Math.hypot(134.9,5.2);
+    const a0=Math.atan2(-112.57,28), b0=Math.atan2(-5.2,134.9);
+    const clamp=(v,min,max)=>Math.max(min,Math.min(max,v));
+    const image=(i,x,y,w,h)=>`<image href="assets/so101/${i}.png" x="${x}" y="${y}" width="${w}" height="${h}"/>`;
+    const dim=(l)=>`<path d="M0 -20V-39M${l} -20V-39" stroke="#858585" stroke-width=".45"/>
+      <path d="M0 -35H${l}" stroke="#ddd" stroke-width=".5" marker-start="url(#tip)" marker-end="url(#tip)"/>
+      <text x="${l/2}" y="-46">${l.toFixed(1)} mm</text>`;
     const metric=(name,id)=>'<div><dt>'+name+'</dt><dd id="'+id+'"></dd></div>';
-    geometry.innerHTML=`<header>Arm geometry<button type="button" class="reset-arm">Reset</button></header>
-      <p id="drag-tip">Drag the blue joint to adjust the arm.</p>
-      <div class="rig"><svg class="robot" viewBox="-10 -82 880 1038" aria-label="Dimensioned side view of an adjustable robotic arm">
-        ${defs}
-        <g fill="none" stroke="#dedede" stroke-width="1.5" stroke-linejoin="round">
-        <g transform="translate(117.868 577.132)">
-          ${housing(-96,120,192,26)}${housing(-85,111,170,13)}
-          ${housing(-65,66,130,45,8)}${housing(-69,55,138,16)}
-          ${housing(-54,-7,108,65)}
-          <path d="M-94 139H94M-62 64H62M-54 75H54M-54 105H54"/>
-          ${[-76,76].map(x=>`<circle cx="${x}" cy="132" r="3"/>`).join('')}
-          <g transform="rotate(-45)">${link(300)}${dimension(300,-45)}</g><use href="#servo"/>
+    geometry.innerHTML=`<header>SO-101 · Follower arm<button type="button" class="reset-arm">Reset</button></header>
+      <p id="drag-tip">Drag the wrist to move the arm. Dimensions are measured between joint axes.</p>
+      <div class="rig"><svg class="robot" viewBox="-116 -250 552 390" aria-label="SO-101 follower, side elevation">
+        <defs><marker id="tip" viewBox="0 0 10 8" refX="10" refY="4" markerWidth="5" markerHeight="4" orient="auto-start-reverse" markerUnits="userSpaceOnUse">
+        <path d="M0 0L10 4L0 8Z" fill="#eee"/></marker></defs>
+        <path d="M-110 119H420" stroke="#555" stroke-width=".5"/>
+        <path class="reach-line" stroke="#898989" stroke-width=".55" stroke-dasharray="3 4"/>
+        ${image(0,-103,-13,126,134)}
+        <g class="upper">${image(1,-15,-133,56,147)}</g>
+        <g class="forearm">${image(2,-15,-24,163,41)}</g>
+        <g class="tool">${image(3,-14,-59,182,97)}</g>
+        <g class="first-dim">${dim(A)}</g><g class="second-dim">${dim(B)}</g>
+        <g class="grasp" tabindex="0" role="button" aria-label="Wrist. Use arrow keys to move. Home resets." aria-describedby="drag-tip">
+          <circle r="14" fill="#8fbfff" fill-opacity=".15" stroke="#a4caff" stroke-width=".9"/>
+          <circle r="5" fill="#a4caff"/><circle r="29" fill="transparent" stroke="none"/>
         </g>
-        <path class="reach-line" stroke="#777" stroke-dasharray="5 8"/>
-        <g class="forearm"></g><use href="#servo" transform="translate(330 365) scale(.91)"/>
-        <g class="grasp" tabindex="0" role="button" aria-label="Wrist. Left and right change length. Up and down change angle. Home resets." aria-describedby="drag-tip">
-          ${housing(-24,0,48,62)}${housing(-44,40,88,30,6)}
-          ${housing(-38,54,76,6)}<use href="#jaw"/><use href="#jaw" transform="scale(-1 1)"/>
-          <use href="#servo" transform="scale(.67)"/>
-          <circle r="48" stroke="#9abfff" stroke-width="2"/><circle r="13" stroke="none" fill="#a4caff"/>
-          <circle r="74" fill="transparent" stroke="none"/>
-        </g></g>
       </svg>
-
-      <dl aria-live="polite">${metric('Forearm length','arm-length')}${metric('Elbow angle','arm-angle')}${metric('Wrist offset','arm-offset')}${metric('Initial reach','arm-before')}${metric('Current reach','arm-after')}</dl></div>
-      <figcaption>Offset compares wrist positions at the same angle. The dashed line shows reach from the shoulder.</figcaption>`;
+      <dl aria-live="polite">${metric('Shoulder lift','arm-lift')}${metric('Elbow flex','arm-angle')}${metric('Shoulder to wrist','arm-reach')}${metric('Wrist flex','arm-flex')}${metric('Wrist height','arm-height')}</dl></div>
+      <figcaption>SO-101 reference geometry from <a href="https://github.com/TheRobotStudio/SO-ARM100/tree/main/Simulation/SO101">TheRobotStudio</a>. The experiment uses a separate simulated arm with two 300 mm links. <a href="https://cad.onshape.com/documents/7715cc284bb430fe6dab4ffd/w/4fd0791b683777b02f8d975a/e/826c553ede3b7592eb9ca800">Open CAD</a> · <a href="assets/so101/LICENSE.txt">License</a></figcaption>`;
     const q=s=>geometry.querySelector(s), wrist=q('.grasp'), scene=q('.robot');
-    let length=330,angle=65,drag=null;
-    function paint(l,a){
-      length=Math.min(450,Math.max(150,Math.round(l)));
-      angle=Math.min(150,Math.max(0,Math.round(a)));
-      const theta=(angle-45)*Math.PI/180,x=330+length*Math.cos(theta),y=365+length*Math.sin(theta);
-      q('.forearm').setAttribute('transform','translate(330 365) rotate('+(angle-45)+')');
-      q('.forearm').innerHTML=link(length)+dimension(length,angle-45);
-      wrist.setAttribute('transform','translate('+x+' '+y+')');
-      q('.reach-line').setAttribute('d','M117.868 577.132L'+x+' '+y);
-      const reach=r=>fmt(Math.sqrt(90000+r*r+600*r*Math.cos(angle*Math.PI/180))/10)+' cm';
-      for(const [name,v] of Object.entries({length:length/10+' cm',angle:angle+'°',offset:Math.abs(length-300)+' mm',before:reach(300),after:reach(length)}))q('#arm-'+name).textContent=v;
+    let x,y,drag=null;
+    function paint(X,Y){
+      // Planar inverse kinematics on the elbow-up branch, with a reduced display workspace.
+      X=clamp(X,100,243);Y=clamp(Y,-178,-59);
+      const b=Math.acos(clamp((X*X+Y*Y-A*A-B*B)/(2*A*B),-1,1));
+      const a=clamp(Math.atan2(Y,X)-Math.atan2(B*Math.sin(b),A+B*Math.cos(b)),-87*rad,-14*rad);
+      const ex=A*Math.cos(a),ey=A*Math.sin(a), f=a+b;
+      x=ex+B*Math.cos(f);y=ey+B*Math.sin(f);
+      const lift=a-a0, elbow=b-b0+a0, flex=clamp(49*rad-lift-elbow,-95*rad,95*rad);
+      const position=(el,X,Y,t)=>q(el).setAttribute('transform',`translate(${X} ${Y}) rotate(${t/rad})`);
+      position('.upper',0,0,lift);
+      position('.forearm',ex,ey,lift+elbow);
+      position('.tool',x,y,lift+elbow+flex);
+      position('.first-dim',0,0,a);
+      position('.second-dim',ex,ey,f);
+      position('.grasp',x,y,0);
+      q('.reach-line').setAttribute('d','M0 0L'+x+' '+y);
+      for(const [name,v] of Object.entries({lift:fmt(lift/rad)+'°',angle:fmt(elbow/rad)+'°',reach:fmt(Math.hypot(x,y))+' mm',flex:fmt(flex/rad)+'°',height:fmt(119-y)+' mm'}))q('#arm-'+name).textContent=v;
     }
     const point=e=>new DOMPoint(e.clientX,e.clientY).matrixTransform(scene.getScreenCTM().inverse());
     wrist.onpointerdown=e=>{
       if(drag||e.button!==0)return;
-      const p=point(e),m=wrist.transform.baseVal[0].matrix;
-      drag={id:e.pointerId,x:p.x-m.e,y:p.y-m.f};
+      const p=point(e);
+      drag={id:e.pointerId,x:p.x-x,y:p.y-y};
       wrist.setPointerCapture(e.pointerId);
     };
     wrist.onpointermove=e=>{
       if(drag?.id!==e.pointerId)return;
-      const p=point(e),x=p.x-drag.x-330,y=p.y-drag.y-365;
-      let a=Math.atan2(y,x)*180/Math.PI+45;
-      if(a < -105)a+=360;
-      paint(Math.hypot(x,y),a);
+      const p=point(e);paint(p.x-drag.x,p.y-drag.y);
     };
     wrist.onlostpointercapture=()=>{drag=null};
-    const reset=()=>paint(330,65);
+    const reset=()=>paint(184,-88);
     q('.reset-arm').onclick=reset;
     wrist.onkeydown=e=>{
       const keys={ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,-1],ArrowDown:[0,1]};
       if(['Home','Enter',' '].includes(e.key)){e.preventDefault();reset()}
       if(!keys[e.key])return;
       e.preventDefault();
-      const [dl,da]=keys[e.key],step=e.shiftKey?10:1;
-      paint(length+dl*step,angle+da*step);
+      const [dx,dy]=keys[e.key],step=e.shiftKey?10:1;
+      paint(x+dx*step,y+dy*step);
     };
     reset();
   }
